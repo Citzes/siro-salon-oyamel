@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Resumen</title>
+<script src="../js/fondos.js"></script>
+<link rel="stylesheet" href="../css/styles.css"/>
+<style>
+  [hidden] { display: none !important; }
+
+  /* ── Rejillas ──────────────────────────────────────────── */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+  .fila-duena { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+  .fila-listas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+
+  .panel {
+    background: var(--tarjeta); border-radius: 22px; padding: 22px 24px;
+    box-shadow: 0 2px 10px rgba(30,45,35,0.04);
+    min-width: 0;
+  }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .panel-titulo { font-size: 16px; font-weight: 700; color: var(--tinta); }
+  .panel-sub { font-size: 12.5px; color: var(--tinta-3); margin-top: 1px; }
+  .link-mas { font-size: 12.5px; font-weight: 600; color: var(--tinta-2); white-space: nowrap; }
+  .link-mas:hover { color: var(--tinta); text-decoration: none; }
+
+  /* ── KPIs ──────────────────────────────────────────────── */
+  .kpi { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; }
+  .kpi-top { display: flex; align-items: center; gap: 12px; }
+  .kpi-ico {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--acento-suave); color: var(--acento);
+  }
+  .kpi-ico .ico { display: block; width: 20px; height: 20px; }
+  .kpi-ico.ambar { background: #fbf1dc; color: #9a6b0c; }
+  .kpi-ico.coral { background: #fbe9e4; color: #b4472f; }
+  .kpi-ico.gris  { background: #eef0ec; color: #4a524d; }
+  .kpi-label { font-size: 13px; color: var(--tinta-2); line-height: 1.3; }
+  .kpi-valor { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; color: var(--tinta); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi-pie { font-size: 12px; color: var(--tinta-3); margin-top: 3px; }
+  .kpi-cuerpo { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+
+  .kpi.destacado { background: var(--acento); }
+  .kpi.destacado .kpi-label, .kpi.destacado .kpi-pie { color: rgba(255,255,255,0.78); }
+  .kpi.destacado .kpi-valor { color: #fff; }
+  .kpi.destacado .kpi-ico { background: rgba(255,255,255,0.16); color: #fff; }
+
+  /* Mini barras: eventos de los próximos 6 meses */
+  .mini-barras { display: flex; align-items: flex-end; gap: 5px; height: 40px; }
+  .mini-barras span {
+    width: 6px; min-height: 4px; border-radius: 4px;
+    background: rgba(255,255,255,0.85);
+  }
+  .mini-barras span.cero { background: rgba(255,255,255,0.3); }
+
+  /* ── Ganancia ──────────────────────────────────────────── */
+  .tabs { display: inline-flex; background: var(--lienzo); border-radius: 12px; padding: 4px; gap: 2px; }
+  .tabs button {
+    border: none; background: transparent; cursor: pointer;
+    font-family: var(--font); font-size: 12.5px; font-weight: 500;
+    color: var(--tinta-2); padding: 7px 14px; border-radius: 9px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tabs button:hover { color: var(--tinta); }
+  .tabs button[aria-selected="true"] { background: var(--tarjeta); color: var(--tinta); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .hero { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .hero-valor { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; color: var(--tinta); font-variant-numeric: tabular-nums; }
+  .delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px;
+    background: #eef0ec; color: var(--tinta-2);
+  }
+  .delta.sube { background: #e3f1e6; color: var(--positivo); }
+  .delta.baja { background: #fbe7e3; color: var(--negativo); }
+  .hero-nota { font-size: 12.5px; color: var(--tinta-3); }
+
+  .grafica { position: relative; height: 230px; margin: 14px -6px 0 0; }
+  .grafica svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .grafica .eje { font-size: 11px; fill: var(--tinta-3); font-family: var(--font); }
+  .grafica .eje-actual { fill: #fff; font-weight: 600; }
+  .tooltip {
+    position: absolute; top: 0; left: 0;
+    background: var(--oscuro); color: #fff;
+    border-radius: 10px; padding: 8px 11px;
+    font-size: 12px; line-height: 1.35; white-space: nowrap;
+    pointer-events: none; opacity: 0; transition: opacity 0.12s;
+    transform: translate(-50%, calc(-100% - 12px));
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  }
+  .tooltip strong { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .tooltip span { color: rgba(255,255,255,0.7); }
+  .grafica-vacia {
+    position: absolute; inset: 0 0 28px 48px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--tinta-3); pointer-events: none;
+  }
+
+  .terminos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .termino { background: var(--lienzo); border-radius: 14px; padding: 12px 14px; }
+  .termino-label { font-size: 11.5px; color: var(--tinta-3); }
+  .termino-valor { font-size: 17px; font-weight: 700; color: var(--tinta); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  /* ── Clientes nuevos (medidor) ─────────────────────────── */
+  .nuevos { display: flex; flex-direction: column; }
+  .medidor { position: relative; width: 100%; max-width: 250px; margin: 14px auto 6px; }
+  .medidor svg { display: block; width: 100%; height: auto; }
+  .medidor-valor {
+    position: absolute; left: 0; right: 0; bottom: 4px; text-align: center;
+    font-size: 32px; font-weight: 700; letter-spacing: -0.6px; color: var(--tinta);
+  }
+  .nuevos-texto { text-align: center; font-size: 13px; color: var(--tinta-2); margin: 6px 0 16px; }
+  .reparto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+  .reparto div { background: var(--lienzo); border-radius: 14px; padding: 10px 12px; }
+  .reparto .r-label { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--tinta-3); }
+  .reparto .r-label i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .reparto .r-valor { font-size: 17px; font-weight: 700; color: var(--tinta); margin-top: 2px; }
+
+  /* ── Listas ────────────────────────────────────────────── */
+  .lista { list-style: none; }
+  .lista li { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-top: 1px solid var(--borde); }
+  .lista li:first-child { border-top: none; }
+  .fecha-tile {
+    width: 48px; height: 52px; border-radius: 14px; flex-shrink: 0;
+    background: var(--lienzo);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .fecha-tile b { font-size: 18px; line-height: 1; color: var(--tinta); }
+  .fecha-tile small { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--tinta-3); margin-top: 3px; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-titulo { font-size: 14px; font-weight: 600; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-sub { font-size: 12px; color: var(--tinta-3); margin-top: 1px; }
+  .pago-barra { width: 3px; align-self: stretch; border-radius: 3px; background: var(--acento); flex-shrink: 0; }
+  .monto { font-size: 13px; font-weight: 600; color: var(--positivo); background: #e3f1e6; padding: 4px 10px; border-radius: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vacio { text-align: center; padding: 28px 10px; font-size: 13px; color: var(--tinta-3); }
+  .vacio a { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--acento); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ── Responsive ────────────────────────────────────────── */
+  @media (max-width: 1200px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fila-duena { grid-template-columns: 1fr; }
+    .medidor { max-width: 220px; }
+  }
+  @media (max-width: 860px) {
+    .fila-listas { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .kpis { grid-template-columns: 1fr; }
+    .terminos { grid-template-columns: 1fr; }
+    .hero-valor { font-size: 28px; }
+    .panel { padding: 18px; }
+  }
+</style>
+</head>
+<body class="tema-claro">
+<div class="app-frame">
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <main class="main-content">
+
+    <header class="page-header">
+      <div class="page-titulo">
+        <h1 id="saludo">Hola</h1>
+        <p>Esto es lo que está pasando en el Salón Oyamel.</p>
+      </div>
+      <div class="page-acciones">
+        <a href="reservaciones.html?nueva=1" class="btn btn-primary">+ Nueva reservación</a>
+      </div>
+    </header>
+
+    <!-- Indicadores (ambos perfiles) -->
+    <section class="kpis" id="kpis"></section>
+
+    <!-- Solo Dueña / Encargada -->
+    <section class="fila-duena" id="fila-duena" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-titulo">Ganancia</div>
+            <div class="panel-sub">Pagos cobrados</div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Periodo">
+            <button role="tab" data-periodo="semana" aria-selected="false">Semana</button>
+            <button role="tab" data-periodo="mes" aria-selected="true">Mes</button>
+            <button role="tab" data-periodo="anio" aria-selected="false">Año</button>
+          </div>
+        </div>
+        <div class="hero">
+          <span class="hero-valor" id="g-valor">$0</span>
+          <span class="delta" id="g-delta"></span>
+        </div>
+        <div class="hero-nota" id="g-nota"></div>
+        <div class="grafica" id="grafica">
+          <svg id="grafica-svg" role="img" aria-labelledby="grafica-desc"></svg>
+          <div class="tooltip" id="tooltip"></div>
+          <div class="grafica-vacia" id="grafica-vacia" hidden>Aún no hay pagos registrados en este rango.</div>
+        </div>
+        <table class="sr-only" id="grafica-tabla"></table>
+        <p class="sr-only" id="grafica-desc"></p>
+        <div class="terminos" id="terminos"></div>
+      </div>
+
+      <div class="panel nuevos">
+        <div class="panel-head">
+          <div>
+            <div class="panel-titulo">Clientes nuevos</div>
+            <div class="panel-sub" id="n-periodo">Este mes</div>
+          </div>
+        </div>
+        <div class="medidor">
+          <svg viewBox="0 0 200 112" aria-hidden="true">
+            <path d="M 16 100 A 84 84 0 0 1 184 100" fill="none" stroke="#e6efe8" stroke-width="18" stroke-linecap="round"/>
+            <path id="medidor-arco" d="M 16 100 A 84 84 0 0 1 184 100" fill="none" stroke="#4f7d5c" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+          <div class="medidor-valor" id="n-valor">—</div>
+        </div>
+        <p class="nuevos-texto" id="n-texto"></p>
+        <div class="reparto">
+          <div><span class="r-label"><i style="background:#4f7d5c"></i>Nuevos</span><div class="r-valor" id="n-nuevos">0</div></div>
+          <div><span class="r-label"><i style="background:#cfdcd2"></i>Recurrentes</span><div class="r-valor" id="n-recurrentes">0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Listas (ambos perfiles) -->
+    <section class="fila-listas">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-titulo">Próximos eventos</div>
+            <div class="panel-sub">Reservaciones por venir</div>
+          </div>
+          <a href="reservaciones.html" class="link-mas">Ver todas →</a>
+        </div>
+        <ul class="lista" id="lista-proximas"></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-titulo">Últimos pagos</div>
+            <div class="panel-sub">Abonos registrados recientemente</div>
+          </div>
+          <a href="pagos.html" class="link-mas">Ver todos →</a>
+        </div>
+        <ul class="lista" id="lista-pagos"></ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+</div><!-- /app-frame -->
+
+<script src="../js/app.js"></script>
+<script>
+  renderNavbar('dashboard');
+  const user = getUser();
+
+  // ── Utilidades de fecha ─────────────────────────────────────
+  const MESES  = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const aFecha = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const inicioDia = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const hoy = inicioDia(new Date());
+  const dinero = n => '$' + Math.round(n).toLocaleString('es-MX');
+  const dineroCorto = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M'
+                       : n >= 1e3 ? '$' + (n / 1e3).toFixed(n % 1e3 ? 1 : 0).replace('.0', '') + 'k'
+                       : '$' + n;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ── Datos ───────────────────────────────────────────────────
+  const reservaciones = getData('reservaciones');
+  const contratos     = getData('contratos');
+  const pagos         = getData('pagos');
+  const clientes      = getData('clientes');
+  const vigentes      = reservaciones.filter(r => r.estado !== 'Cancelada');
+
+  // ── Encabezado ──────────────────────────────────────────────
+  const nombreCorto = user.nombre.split(' ')[0];
+  document.getElementById('saludo').textContent = `Hola, ${nombreCorto}`;
+
+  // ── Indicadores ─────────────────────────────────────────────
+  const proximas   = vigentes.filter(r => aFecha(r.fecha) >= hoy).sort((a, b) => aFecha(a.fecha) - aFecha(b.fecha));
+  const pendientes = proximas.filter(r => r.estado === 'Pendiente');
+  const conSaldo   = contratos.filter(c => c.saldoPendiente > 0);
+  const saldoTotal = conSaldo.reduce((s, c) => s + c.saldoPendiente, 0);
+  const clientesActivos = new Set(proximas.map(r => r.clienteId)).size;
+
+  // Eventos por mes, próximos 6 meses (mini barras)
+  const porMes = [...Array(6)].map((_, i) => {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
+    const n = vigentes.filter(r => { const f = aFecha(r.fecha); return f.getFullYear() === d.getFullYear() && f.getMonth() === d.getMonth(); }).length;
+    return { etiqueta: MESES[d.getMonth()], n };
+  });
+  const maxMes = Math.max(1, ...porMes.map(m => m.n));
+  const miniBarras = `<div class="mini-barras" role="img" aria-label="Eventos en los próximos 6 meses: ${porMes.map(m => `${m.etiqueta} ${m.n}`).join(', ')}">
+    ${porMes.map(m => `<span class="${m.n ? '' : 'cero'}" style="height:${m.n ? Math.max(18, m.n / maxMes * 100) : 10}%" title="${m.etiqueta}: ${m.n} evento${m.n === 1 ? '' : 's'}"></span>`).join('')}
+  </div>`;
+
+  const sig = proximas[0];
+  const kpis = [
+    { cls: 'destacado', ico: 'reservaciones', label: 'Reservaciones activas', valor: proximas.length,
+      pie: sig ? `Siguiente: ${aFecha(sig.fecha).getDate()} ${MESES[aFecha(sig.fecha).getMonth()]}` : 'Sin eventos próximos', extra: miniBarras },
+    { ico: 'reservaciones', icoCls: 'ambar', label: 'Pendientes de confirmar', valor: pendientes.length,
+      pie: pendientes.length ? 'Requieren confirmación' : 'Todo confirmado' },
+    { ico: 'pagos', icoCls: 'coral', label: 'Saldo por cobrar', valor: dinero(saldoTotal),
+      pie: `En ${conSaldo.length} contrato${conSaldo.length === 1 ? '' : 's'}` },
+    { ico: 'clientes', icoCls: 'gris', label: 'Clientes registrados', valor: clientes.length,
+      pie: `${clientesActivos} con evento próximo` },
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k => `
+    <div class="panel kpi ${k.cls || ''}">
+      <div class="kpi-top">
+        <div class="kpi-ico ${k.icoCls || ''}">${icono(k.ico)}</div>
+        <div class="kpi-label">${k.label}</div>
+      </div>
+      <div class="kpi-cuerpo">
+        <div>
+          <div class="kpi-valor">${k.valor}</div>
+          <div class="kpi-pie">${k.pie}</div>
+        </div>
+        ${k.extra || ''}
+      </div>
+    </div>`).join('');
+
+  // ── Listas ──────────────────────────────────────────────────
+  document.getElementById('lista-proximas').innerHTML = proximas.slice(0, 5).map(r => {
+    const f = aFecha(r.fecha);
+    return `<li>
+      <div class="fecha-tile"><b>${f.getDate()}</b><small>${MESES[f.getMonth()]}</small></div>
+      <div class="item-info">
+        <div class="item-titulo">${esc(r.cliente)}</div>
+        <div class="item-sub">${esc(r.tipo)} · ${mesasDe(r)} mesas · ${esc(r.horaInicio)}</div>
+      </div>
+      ${badgeEstado(r.estado)}
+    </li>`;
+  }).join('') || `<li class="vacio" style="display:block;border:none;">No hay eventos próximos.<br/><a href="reservaciones.html">Registrar una reservación</a></li>`;
+
+  const ultimosPagos = [...pagos].sort((a, b) => aFecha(b.fecha) - aFecha(a.fecha) || b.id - a.id).slice(0, 5);
+  document.getElementById('lista-pagos').innerHTML = ultimosPagos.map(p => {
+    const c = contratos.find(x => x.id === p.contratoId);
+    const r = c && reservaciones.find(x => x.id === c.reservacionId);
+    return `<li>
+      <span class="pago-barra"></span>
+      <div class="item-info">
+        <div class="item-titulo">${esc(r ? r.cliente : (p.archivo ? p.archivo.cliente : (c ? c.folio : 'Contrato')))}</div>
+        <div class="item-sub">${c ? c.folio + ' · ' : (p.archivo ? p.archivo.contrato + ' · ' : '')}${formatFecha(p.fecha)} · ${esc(p.metodo)}</div>
+      </div>
+      <span class="monto">+${dinero(p.monto)}</span>
+    </li>`;
+  }).join('') || `<li class="vacio" style="display:block;border:none;">Sin pagos registrados.</li>`;
+
+  // ══ Sección de la Dueña ═════════════════════════════════════
+  if (esDuena()) {
+    document.getElementById('fila-duena').hidden = false;
+
+    // Periodos: cada uno genera sus cubetas (de la más antigua a la actual)
+    const PERIODOS = {
+      semana: {
+        nombre: 'semana', actual: 'Esta semana', anterior: 'la semana anterior', n: 12,
+        cubetas(n) {
+          const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+          return [...Array(n)].map((_, i) => {
+            const desde = new Date(lunes); desde.setDate(lunes.getDate() - 7 * (n - 1 - i));
+            const hasta = new Date(desde); hasta.setDate(desde.getDate() + 7);
+            return { desde, hasta, corto: `${desde.getDate()} ${MESES[desde.getMonth()]}`, largo: `Semana del ${desde.getDate()} de ${MESES_L[desde.getMonth()]}` };
+          });
+        },
+      },
+      mes: {
+        nombre: 'mes', actual: 'Este mes', anterior: 'el mes anterior', n: 12,
+        cubetas(n) {
+          return [...Array(n)].map((_, i) => {
+            const desde = new Date(hoy.getFullYear(), hoy.getMonth() - (n - 1 - i), 1);
+            const hasta = new Date(desde.getFullYear(), desde.getMonth() + 1, 1);
+            return { desde, hasta, corto: MESES[desde.getMonth()], largo: `${MESES_L[desde.getMonth()]} ${desde.getFullYear()}` };
+          });
+        },
+      },
+      anio: {
+        nombre: 'año', actual: 'Este año', anterior: 'el año anterior', n: 5,
+        cubetas(n) {
+          return [...Array(n)].map((_, i) => {
+            const y = hoy.getFullYear() - (n - 1 - i);
+            return { desde: new Date(y, 0, 1), hasta: new Date(y + 1, 0, 1), corto: String(y), largo: String(y) };
+          });
+        },
+      },
+    };
+
+    const sumaPagos = (desde, hasta) =>
+      pagos.reduce((s, p) => { const f = aFecha(p.fecha); return f >= desde && f < hasta ? s + Number(p.monto) : s; }, 0);
+
+    // Primer evento de cada cliente → para saber si es nuevo o recurrente
+    const primerEvento = {};
+    vigentes.forEach(r => {
+      const f = aFecha(r.fecha);
+      if (!primerEvento[r.clienteId] || f < primerEvento[r.clienteId]) primerEvento[r.clienteId] = f;
+    });
+
+    // Resumen "por término": semana, mes y año en curso
+    const terminos = ['semana', 'mes', 'anio'].map(k => {
+      const c = PERIODOS[k].cubetas(1)[0];
+      return { label: PERIODOS[k].actual, valor: sumaPagos(c.desde, c.hasta) };
+    });
+    document.getElementById('terminos').innerHTML = terminos.map(t => `
+      <div class="termino"><div class="termino-label">${t.label}</div><div class="termino-valor">${dinero(t.valor)}</div></div>
+    `).join('');
+
+    let serie = [];
+
+    function pintar(clave) {
+      const P = PERIODOS[clave];
+      serie = P.cubetas(P.n).map(c => ({ ...c, total: sumaPagos(c.desde, c.hasta) }));
+      const actual = serie[serie.length - 1], previo = serie[serie.length - 2];
+
+      // Cifra principal y variación contra el periodo anterior
+      document.getElementById('g-valor').textContent = dinero(actual.total);
+      const delta = document.getElementById('g-delta');
+      if (previo.total > 0) {
+        const pct = Math.round((actual.total - previo.total) / previo.total * 100);
+        delta.className = 'delta ' + (pct > 0 ? 'sube' : pct < 0 ? 'baja' : '');
+        delta.textContent = `${pct > 0 ? '▲' : pct < 0 ? '▼' : ''} ${Math.abs(pct)}% vs ${P.anterior}`;
+      } else {
+        delta.className = 'delta' + (actual.total > 0 ? ' sube' : '');
+        delta.textContent = actual.total > 0 ? `Sin cobros ${P.anterior}` : 'Sin cobros aún';
+      }
+      const totalRango = serie.reduce((s, c) => s + c.total, 0);
+      document.getElementById('g-nota').textContent =
+        `${P.actual} · ${dinero(totalRango)} en ${clave === 'anio' ? 'los últimos 5 años' : clave === 'mes' ? 'los últimos 12 meses' : 'las últimas 12 semanas'}`;
+
+      dibujarGrafica();
+
+      // Clientes nuevos del periodo en curso
+      const enPeriodo = new Set(vigentes.filter(r => { const f = aFecha(r.fecha); return f >= actual.desde && f < actual.hasta; }).map(r => r.clienteId));
+      const nuevos = [...enPeriodo].filter(id => primerEvento[id] >= actual.desde && primerEvento[id] < actual.hasta).length;
+      const total = enPeriodo.size;
+      const pct = total ? Math.round(nuevos / total * 100) : 0;
+      document.getElementById('n-periodo').textContent = P.actual;
+      document.getElementById('n-valor').textContent = total ? pct + '%' : '—';
+      const arco = document.getElementById('medidor-arco');
+      arco.setAttribute('stroke-dasharray', `${pct} 100`);
+      arco.style.visibility = pct > 0 ? 'visible' : 'hidden';
+      document.getElementById('n-nuevos').textContent = nuevos;
+      document.getElementById('n-recurrentes').textContent = total - nuevos;
+      document.getElementById('n-texto').textContent = total
+        ? `${nuevos} de ${total} cliente${total === 1 ? '' : 's'} con evento ${P.actual.toLowerCase()} nos eligen por primera vez.`
+        : `Ningún evento ${P.actual.toLowerCase()} todavía.`;
+    }
+
+    // ── Gráfica de área (SVG) ──────────────────────────────────
+    const svg = document.getElementById('grafica-svg');
+    const caja = document.getElementById('grafica');
+    const tooltip = document.getElementById('tooltip');
+    const M = { arriba: 14, derecha: 14, abajo: 30, izquierda: 50 };
+    let geo = null;
+
+    function maxBonito(v) {
+      if (v <= 0) return 1000;
+      const exp = Math.pow(10, Math.floor(Math.log10(v)));
+      for (const k of [1, 2, 2.5, 5, 10]) if (k * exp >= v) return k * exp;
+      return 10 * exp;
+    }
+
+    // Curva monótona (no se sale por debajo de cero ni crea picos falsos)
+    function curva(pts) {
+      const n = pts.length;
+      if (n < 2) return '';
+      const dx = [], m = [], t = [];
+      for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1].x - pts[i].x; m[i] = (pts[i + 1].y - pts[i].y) / dx[i]; }
+      t[0] = m[0]; t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+      for (let i = 0; i < n - 1; i++) {
+        if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+        const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+        if (h > 9) { const s = 3 / Math.sqrt(h); t[i] = s * a * m[i]; t[i + 1] = s * b * m[i]; }
+      }
+      let d = `M${pts[0].x},${pts[0].y}`;
+      for (let i = 0; i < n - 1; i++) {
+        const h = dx[i] / 3;
+        d += ` C${pts[i].x + h},${pts[i].y + t[i] * h} ${pts[i + 1].x - h},${pts[i + 1].y - t[i + 1] * h} ${pts[i + 1].x},${pts[i + 1].y}`;
+      }
+      return d;
+    }
+
+    function dibujarGrafica() {
+      const W = caja.clientWidth, H = caja.clientHeight;
+      const ancho = W - M.izquierda - M.derecha, alto = H - M.arriba - M.abajo;
+      const tope = maxBonito(Math.max(...serie.map(c => c.total)));
+      const x = i => M.izquierda + (serie.length === 1 ? ancho / 2 : i * ancho / (serie.length - 1));
+      const y = v => M.arriba + alto - (v / tope) * alto;
+      const pts = serie.map((c, i) => ({ x: x(i), y: y(c.total) }));
+      const ult = pts.length - 1;
+      const base = M.arriba + alto;
+      const paso = W < 560 && serie.length > 6 ? 2 : 1;
+
+      let g = `<defs><linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4f7d5c" stop-opacity="0.22"/><stop offset="1" stop-color="#4f7d5c" stop-opacity="0"/>
+        </linearGradient></defs>`;
+      // Rejilla y eje Y
+      for (let k = 0; k <= 4; k++) {
+        const v = tope * k / 4, yy = y(v);
+        g += `<line x1="${M.izquierda}" x2="${W - M.derecha}" y1="${yy}" y2="${yy}" stroke="${k ? '#eef0ec' : '#e2e5df'}" stroke-width="1" ${k ? 'stroke-dasharray="3 5"' : ''}/>`;
+        g += `<text class="eje" x="${M.izquierda - 10}" y="${yy + 4}" text-anchor="end">${dineroCorto(v)}</text>`;
+      }
+      // Área y línea
+      const d = curva(pts);
+      g += `<path d="${d} L${pts[ult].x},${base} L${pts[0].x},${base} Z" fill="url(#relleno)"/>`;
+      g += `<path d="${d}" fill="none" stroke="#4f7d5c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      // Eje X (el periodo en curso va en una píldora oscura)
+      serie.forEach((c, i) => {
+        if (i === ult) {
+          const w = Math.max(34, c.corto.length * 7 + 16);
+          g += `<rect x="${pts[i].x - w / 2}" y="${base + 7}" width="${w}" height="20" rx="10" fill="#1b211d"/>`;
+          g += `<text class="eje eje-actual" x="${pts[i].x}" y="${base + 21}" text-anchor="middle">${c.corto}</text>`;
+        } else if ((ult - i) % paso === 0) {
+          g += `<text class="eje" x="${pts[i].x}" y="${base + 21}" text-anchor="middle">${c.corto}</text>`;
+        }
+      });
+      // Punto actual y capa de hover
+      g += `<line id="cruz" x1="0" x2="0" y1="${M.arriba}" y2="${base}" stroke="#1b211d" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
+      g += `<circle id="punto" cx="${pts[ult].x}" cy="${pts[ult].y}" r="5.5" fill="#4f7d5c" stroke="#fff" stroke-width="2.5"/>`;
+      g += `<rect id="zona" x="${M.izquierda - 10}" y="0" width="${ancho + 20}" height="${H}" fill="transparent"/>`;
+      svg.innerHTML = g;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      geo = { pts, ult };
+
+      const hayDatos = serie.some(c => c.total > 0);
+      document.getElementById('grafica-vacia').hidden = hayDatos;
+
+      // Versión en texto/tabla para lectores de pantalla
+      document.getElementById('grafica-desc').textContent =
+        `Ganancia cobrada por periodo: ${serie.map(c => `${c.largo} ${dinero(c.total)}`).join('; ')}.`;
+      document.getElementById('grafica-tabla').innerHTML =
+        `<caption>Ganancia por periodo</caption><tr><th>Periodo</th><th>Cobrado</th></tr>` +
+        serie.map(c => `<tr><td>${c.largo}</td><td>${dinero(c.total)}</td></tr>`).join('');
+
+      const zona = svg.querySelector('#zona');
+      zona.addEventListener('pointermove', mover);
+      zona.addEventListener('pointerleave', salir);
+    }
+
+    function mover(e) {
+      const r = svg.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      let i = 0, mejor = Infinity;
+      geo.pts.forEach((p, k) => { const dd = Math.abs(p.x - mx); if (dd < mejor) { mejor = dd; i = k; } });
+      const p = geo.pts[i], c = serie[i];
+      const cruz = svg.querySelector('#cruz'), punto = svg.querySelector('#punto');
+      cruz.setAttribute('x1', p.x); cruz.setAttribute('x2', p.x); cruz.setAttribute('opacity', 0.35);
+      punto.setAttribute('cx', p.x); punto.setAttribute('cy', p.y);
+      tooltip.innerHTML = `<span>${c.largo}</span><strong>${dinero(c.total)}</strong>`;
+      const izq = Math.min(Math.max(p.x, 70), caja.clientWidth - 70);
+      tooltip.style.left = izq + 'px';
+      tooltip.style.top = p.y + 'px';
+      tooltip.style.opacity = 1;
+    }
+    function salir() {
+      const p = geo.pts[geo.ult];
+      svg.querySelector('#cruz').setAttribute('opacity', 0);
+      const punto = svg.querySelector('#punto');
+      punto.setAttribute('cx', p.x); punto.setAttribute('cy', p.y);
+      tooltip.style.opacity = 0;
+    }
+
+    // Pestañas Semana / Mes / Año
+    let periodo = 'mes';
+    document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+      periodo = b.dataset.periodo;
+      document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+      pintar(periodo);
+    }));
+    let espera;
+    window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(dibujarGrafica, 120); });
+    pintar(periodo);
+  }
+</script>
+</body>
+</html>

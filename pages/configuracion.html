@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Configuración</title>
+<script src="../js/fondos.js"></script>
+<link rel="stylesheet" href="../css/styles.css"/>
+<style>
+  .colores { display: flex; flex-wrap: wrap; gap: 8px; }
+  .color-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--lienzo); border-radius: 30px; padding: 6px 6px 6px 8px; font-size: 13px;
+  }
+  .swatch { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); flex-shrink: 0; }
+  .color-chip button {
+    width: 22px; height: 22px; border-radius: 50%; border: none; cursor: pointer;
+    background: transparent; color: var(--tinta-3); display: flex; align-items: center; justify-content: center;
+  }
+  .color-chip button:hover { background: #fbe9e4; color: var(--negativo); }
+  .color-chip button .ico { width: 13px; height: 13px; display: block; }
+  .color-nuevo { display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  .color-nuevo .form-control { flex: 1; min-width: 180px; }
+  .color-nuevo input[type=color] {
+    width: 46px; height: 42px; padding: 4px; border: none; border-radius: 12px;
+    background: var(--lienzo); cursor: pointer;
+  }
+  .seg { display: flex; gap: 4px; background: var(--lienzo); border-radius: 12px; padding: 4px; }
+  .seg label { flex: 1; margin: 0 !important; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span { display: block; text-align: center; padding: 8px; border-radius: 9px; font-size: 13px; color: var(--tinta-2); }
+  .seg input:checked + span { background: #fff; color: var(--tinta); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .seg input:focus-visible + span { outline: 2px solid var(--acento); }
+  .lbl { display: block; font-size: 12.5px; font-weight: 500; color: var(--tinta-2); margin-bottom: 6px; }
+  .piezas-edit { display: flex; flex-direction: column; gap: 6px; }
+  .pieza-fila { display: grid; grid-template-columns: 1.3fr 1fr 90px 34px; gap: 6px; align-items: center; }
+  .pieza-fila .form-control { padding: 8px 10px; font-size: 13px; }
+  .pieza-fila button { width: 34px; height: 34px; border-radius: 10px; border: none; background: transparent; color: var(--tinta-3); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .pieza-fila button:hover { background: #fbe9e4; color: var(--negativo); }
+  .pieza-fila button .ico { width: 15px; height: 15px; display: block; }
+  .pieza-cab { font-size: 11px; color: var(--tinta-3); }
+  .desglose { font-size: 12px; color: var(--tinta-3); margin-top: 3px; white-space: normal; max-width: 520px; line-height: 1.5; }
+  .tarjeta-piezas .pieza-fila { grid-template-columns: 1.4fr 1fr 120px 34px; }
+  .tarjeta-piezas .pieza-cab { padding: 0 2px 4px; }
+  .costo-campo { position: relative; }
+  .costo-campo span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--tinta-3); pointer-events: none; }
+  .costo-campo .form-control { padding-left: 22px; }
+  .guardado { font-size: 12.5px; color: var(--positivo); opacity: 0; transition: opacity 0.2s; }
+  .guardado.si { opacity: 1; }
+  .piezas-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .piezas-total { font-size: 12.5px; color: var(--tinta-3); }
+  @media (max-width: 600px) { .tarjeta-piezas .pieza-fila { grid-template-columns: 1fr 1fr 90px 34px; } }
+  .zona-peligro { box-shadow: inset 0 0 0 1.5px #f1c4b9 !important; }
+  .zona-peligro .card-title { color: var(--negativo); }
+  .zp-fila { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  .zp-fila strong { font-size: 14px; color: var(--tinta); }
+  .zp-fila p { font-size: 13px; margin-top: 4px; max-width: 640px; }
+  .zp-advertencia { display: flex; gap: 12px; align-items: flex-start; background: #fbe9e4; color: #8f3421; border-radius: 14px; padding: 14px; font-size: 13.5px; line-height: 1.5; }
+  .zp-ico { width: 30px; height: 30px; border-radius: 50%; background: var(--negativo); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .zp-conteo { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .zp-conteo li { background: var(--lienzo); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--tinta-2); }
+  .zp-conteo b { display: block; font-size: 18px; color: var(--tinta); }
+  .zp-check { display: flex !important; gap: 10px; align-items: flex-start; font-size: 13px !important; color: var(--tinta) !important; margin: 16px 0 4px !important; cursor: pointer; line-height: 1.45; }
+  .zp-check input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--negativo); flex-shrink: 0; }
+  .zp-codigo { font-size: 24px !important; letter-spacing: 10px; text-align: center; font-weight: 700; }
+</style>
+</head>
+<body class="tema-claro">
+<div class="app-frame">
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <main class="main-content">
+
+    <div class="page-header">
+      <div class="page-titulo"><h1>Configuración</h1><p>Renta, contrato, servicios y usuarios del sistema.</p></div>
+      <div class="page-acciones"></div>
+    </div>
+
+    <div id="acceso-denegado" style="display:none;" class="alert alert-error">
+      Solo la Dueña puede acceder a esta sección.
+    </div>
+
+    <div id="contenido-config" style="display:none;">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+        <!-- Renta y contrato -->
+        <div class="card">
+          <div class="card-header"><span class="card-title">Renta y contrato</span></div>
+          <p style="font-size:13.5px;color:var(--gris-texto);margin-bottom:16px;">
+            La renta se cobra por mesa (incluye sillas y mantelería). Los contratos ya generados conservan su costo por mesa.
+          </p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Costo por mesa ($)</label>
+              <input type="number" id="cfg-costo-mesa" class="form-control" min="1"/>
+            </div>
+            <div class="form-group">
+              <label>Personas por mesa <span style="color:var(--tinta-3);">(para sugerir loza)</span></label>
+              <input type="number" id="cfg-personas-mesa" class="form-control" min="1"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Anticipo sugerido (%)</label>
+            <input type="number" id="cfg-anticipo" class="form-control" min="0" max="100"/>
+          </div>
+          <div class="form-group">
+            <label>Nombre del arrendador (aparece en el contrato)</label>
+            <input type="text" id="cfg-arrendador" class="form-control" placeholder="Nombre de la dueña del salón"/>
+          </div>
+          <div id="alert-config" class="alert alert-success" style="display:none;">✓ Guardado correctamente</div>
+          <button class="btn btn-primary" onclick="guardarConfig()">Guardar</button>
+        </div>
+
+        <!-- Servicios adicionales -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Servicios adicionales</span>
+            <button class="btn btn-sm btn-primary" onclick="abrirModal()">+ Agregar</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Servicio</th><th>Costo</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-servicios"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Piezas de los servicios por pieza (Loza) -->
+      <div id="tarjetas-piezas"></div>
+
+      <!-- Colores de mantelería -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header">
+          <span class="card-title">Colores de mantelería</span>
+          <span style="font-size:12.5px;color:var(--tinta-3);">Aparecen al registrar una reservación</span>
+        </div>
+        <div class="colores" id="lista-colores"></div>
+        <div class="color-nuevo">
+          <input type="color" id="c-hex" value="#c9a24a" aria-label="Color"/>
+          <input type="text" id="c-nombre" class="form-control" placeholder="Nombre del color (ej. Terracota)" onkeydown="if(event.key==='Enter')agregarColor()"/>
+          <button class="btn btn-primary" onclick="agregarColor()">+ Agregar color</button>
+        </div>
+        <div id="alerta-color" class="alert alert-error" style="display:none;margin:12px 0 0;"></div>
+      </div>
+
+      <!-- Usuarios del sistema -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header">
+          <span class="card-title">Usuarios del sistema</span>
+          <span style="font-size:12.5px;color:var(--tinta-3);">Cambia el usuario, nombre o contraseña de cada perfil</span>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th></th></tr></thead>
+            <tbody id="tabla-usuarios"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Zona de peligro -->
+      <div class="card zona-peligro" style="margin-top:20px;">
+        <div class="card-header"><span class="card-title">Zona de peligro</span></div>
+        <div class="zp-fila">
+          <div>
+            <strong>Borrar los eventos que ya pasaron</strong>
+            <p>Borra las reservaciones de fechas pasadas y sus contratos. Se conservan los <b>clientes</b>, los <b>eventos próximos</b> y los <b>pagos</b>, así que la ganancia no se pierde. Los folios <b>no se reinician</b>. Pide la contraseña de la Dueña.</p>
+          </div>
+          <button class="btn btn-danger" onclick="abrirBorrado()">Borrar eventos pasados…</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</div><!-- /app-frame -->
+
+<!-- Modal Borrar eventos pasados -->
+<div class="modal-overlay" id="modal-borrar">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <h3>Borrar eventos pasados</h3>
+      <button class="modal-close" onclick="cerrarBorrado()" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="zp-advertencia">
+      <div class="zp-ico">!</div>
+      <div><strong>Esta acción no se puede deshacer.</strong><br/>Se borrará de forma permanente:</div>
+    </div>
+    <ul class="zp-conteo" id="zp-conteo"></ul>
+    <p class="ayuda" style="margin:12px 0;" id="zp-conserva"></p>
+    <button class="btn btn-sm btn-outline" onclick="descargarRespaldo()">Descargar respaldo antes de borrar</button>
+    <label class="zp-check"><input type="checkbox" id="zp-entiendo"/> Entiendo que estos eventos y contratos se borrarán y no se pueden recuperar.</label>
+    <div class="form-group" style="margin-top:12px;">
+      <label for="zp-pass">Contraseña de la Dueña</label>
+      <input type="password" id="zp-pass" class="form-control" autocomplete="current-password" onkeydown="if(event.key==='Enter')confirmarBorrado()"/>
+    </div>
+    <div id="alerta-borrar" class="alert alert-error" style="display:none;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarBorrado()">Cancelar</button>
+      <button class="btn btn-danger" id="btn-confirmar-borrado" onclick="confirmarBorrado()">Borrar eventos pasados</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Usuario -->
+<div class="modal-overlay" id="modal-usuario">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 id="mu-titulo">Editar usuario</h3>
+      <button class="modal-close" onclick="cerrarModalUsuario()" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="alerta-usuario" class="alert alert-error" style="display:none;"></div>
+    <div class="form-group">
+      <label for="u-nombre">Nombre</label>
+      <input type="text" id="u-nombre" class="form-control" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label for="u-usuario">Usuario (para iniciar sesión)</label>
+      <input type="text" id="u-usuario" class="form-control" autocomplete="off" autocapitalize="none"/>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--borde);margin:4px 0 16px;"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="u-pass">Nueva contraseña</label>
+        <input type="password" id="u-pass" class="form-control" autocomplete="new-password" placeholder="Déjala vacía para no cambiarla"/>
+      </div>
+      <div class="form-group">
+        <label for="u-pass2">Repite la contraseña</label>
+        <input type="password" id="u-pass2" class="form-control" autocomplete="new-password"/>
+      </div>
+    </div>
+    <div class="form-group" id="grupo-pass-actual">
+      <label for="u-actual">Tu contraseña actual (para confirmar)</label>
+      <input type="password" id="u-actual" class="form-control" autocomplete="current-password"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModalUsuario()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarUsuario()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Servicio -->
+<div class="modal-overlay" id="modal-servicio">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="modal-titulo">Nuevo Servicio</h3>
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+    </div>
+    <div id="alerta-srv" class="alert alert-error" style="display:none;"></div>
+    <div class="form-group">
+      <label>Nombre del servicio *</label>
+      <input type="text" id="s-nombre" class="form-control" placeholder="Ej. DJ, Pastel, Fotografía"/>
+    </div>
+    <div class="form-group">
+      <label>¿Cómo se cobra?</label>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="s-tipo" value="fijo" checked onchange="cambiarTipoServicio()"/><span>Precio fijo</span></label>
+        <label><input type="radio" name="s-tipo" value="piezas" onchange="cambiarTipoServicio()"/><span>Por pieza (con desglose)</span></label>
+      </div>
+    </div>
+    <div class="form-group" id="grupo-costo">
+      <label>Costo ($) *</label>
+      <input type="number" id="s-costo" class="form-control" min="0" placeholder="0.00"/>
+    </div>
+    <div id="grupo-piezas" style="display:none;">
+      <label class="lbl">Piezas y costo por pieza</label>
+      <div class="piezas-edit" id="piezas-edit"></div>
+      <button type="button" class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="agregarFilaPieza()">+ Agregar pieza</button>
+      <p style="font-size:12px;color:var(--tinta-3);margin-top:8px;">Las piezas con el mismo grupo (ej. Cubiertos) se muestran juntas.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarServicio()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  renderNavbar('configuracion');
+  let editandoId = null;
+
+  // Verificar acceso
+  if (!esDuena()) {
+    document.getElementById('acceso-denegado').style.display = 'flex';
+  } else {
+    document.getElementById('contenido-config').style.display = 'block';
+    const conf = configContrato();
+    document.getElementById('cfg-costo-mesa').value     = conf.costoPorMesa;
+    document.getElementById('cfg-personas-mesa').value  = conf.personasPorMesa;
+    document.getElementById('cfg-anticipo').value       = conf.anticipoPct;
+    document.getElementById('cfg-arrendador').value     = conf.arrendador;
+    renderServicios();
+    renderColores();
+    renderUsuarios();
+  }
+
+  // ── Borrar eventos pasados (pide la contraseña de la Dueña) ──
+  let intentosBorrado = 0;
+  function abrirBorrado() {
+    const { reservaciones, contratos } = eventosPasados();
+    const futuras = getData('reservaciones').length - reservaciones.length;
+    document.getElementById('zp-conteo').innerHTML = `
+      <li><b>${reservaciones.length}</b>reservaciones de eventos pasados</li>
+      <li><b>${contratos.length}</b>contratos de esos eventos</li>`;
+    const cobrado = getData('pagos').reduce((t, p) => t + Number(p.monto), 0);
+    document.getElementById('zp-conserva').innerHTML =
+      `Se conservan ${getData('clientes').length} clientes, ${futuras} eventos próximos y todos los pagos (${formatMoney(cobrado)} de ganancia). Los folios siguen su numeración.`;
+    document.getElementById('zp-entiendo').checked = false;
+    document.getElementById('zp-pass').value = '';
+    document.getElementById('alerta-borrar').style.display = 'none';
+    document.getElementById('btn-confirmar-borrado').disabled = reservaciones.length === 0;
+    if (!reservaciones.length) {
+      const a = document.getElementById('alerta-borrar');
+      a.textContent = 'No hay eventos pasados para borrar.'; a.className = 'alert alert-success'; a.style.display = 'flex';
+    } else document.getElementById('alerta-borrar').className = 'alert alert-error';
+    intentosBorrado = 0;
+    document.getElementById('modal-borrar').classList.add('active');
+  }
+  function cerrarBorrado() { document.getElementById('modal-borrar').classList.remove('active'); }
+  function descargarRespaldo() {
+    const datos = {};
+    ['clientes', 'reservaciones', 'contratos', 'pagos', 'servicios', 'colores', 'config', 'folios'].forEach(k => datos[k] = getData(k));
+    const blob = new Blob([JSON.stringify({ sistema: 'SIRO', fecha: new Date().toISOString(), datos }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SIRO-respaldo-${hoyISO()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function confirmarBorrado() {
+    const alerta = document.getElementById('alerta-borrar');
+    const error = msg => { alerta.className = 'alert alert-error'; alerta.textContent = '⚠ ' + msg; alerta.style.display = 'flex'; };
+    if (!document.getElementById('zp-entiendo').checked) return error('Marca la casilla para confirmar que entiendes.');
+    const duena = getUsuarios().find(u => u.clave === 'duena');
+    if (!duena || document.getElementById('zp-pass').value !== duena.contrasena) {
+      intentosBorrado++;
+      if (intentosBorrado >= 3) { cerrarBorrado(); avisar('Demasiados intentos. No se borró nada.'); return; }
+      return error(`Contraseña incorrecta. Te quedan ${3 - intentosBorrado} intento${3 - intentosBorrado === 1 ? '' : 's'}.`);
+    }
+    const r = borrarEventosPasados();
+    cerrarBorrado();
+    avisar(`Se borraron ${r.reservaciones} eventos pasados y ${r.contratos} contratos. Clientes, pagos y ganancia se conservan.`);
+  }
+
+  // ── Usuarios ──
+  let editandoUsuarioId = null;
+  function renderUsuarios() {
+    const yo = getUser();
+    document.getElementById('tabla-usuarios').innerHTML = getUsuarios().map(u => `
+      <tr>
+        <td><code>${escH(u.usuario)}</code></td>
+        <td>${escH(u.nombre)}${u.usuario === yo.usuario ? ' <span style="font-size:11.5px;color:var(--tinta-3);">(tú)</span>' : ''}</td>
+        <td><span class="badge ${u.clave === 'duena' ? 'badge-confirmada' : 'badge-pendiente'}">${escH(u.perfil)}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="abrirModalUsuario(${u.id})">${icono('editar')} Cambiar datos</button></td>
+      </tr>`).join('');
+  }
+  function abrirModalUsuario(id) {
+    const u = getUsuarios().find(x => x.id === id);
+    if (!u) return;
+    editandoUsuarioId = id;
+    document.getElementById('mu-titulo').textContent = `Editar usuario · ${u.perfil}`;
+    document.getElementById('u-nombre').value  = u.nombre;
+    document.getElementById('u-usuario').value = u.usuario;
+    ['u-pass','u-pass2','u-actual'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('alerta-usuario').style.display = 'none';
+    document.getElementById('modal-usuario').classList.add('active');
+  }
+  function cerrarModalUsuario() { document.getElementById('modal-usuario').classList.remove('active'); }
+  function guardarUsuario() {
+    const alerta = document.getElementById('alerta-usuario');
+    const error = msg => { alerta.textContent = '⚠ ' + msg; alerta.style.display = 'flex'; };
+    const usuarios = getUsuarios();
+    const u = usuarios.find(x => x.id === editandoUsuarioId);
+    const yo = getUser();
+    const duena = usuarios.find(x => x.clave === 'duena');
+    const nombre  = document.getElementById('u-nombre').value.trim();
+    const usuario = document.getElementById('u-usuario').value.trim();
+    const pass    = document.getElementById('u-pass').value;
+    const pass2   = document.getElementById('u-pass2').value;
+    const actual  = document.getElementById('u-actual').value;
+
+    if (!nombre || !usuario) return error('Escribe el nombre y el usuario.');
+    if (!/^[a-zA-Z0-9._-]{3,}$/.test(usuario)) return error('El usuario debe tener al menos 3 caracteres, sin espacios.');
+    if (usuarios.some(x => x.id !== u.id && x.usuario.toLowerCase() === usuario.toLowerCase())) return error('Ese usuario ya existe.');
+    if (pass || pass2) {
+      if (pass.length < 4) return error('La contraseña debe tener al menos 4 caracteres.');
+      if (pass !== pass2) return error('Las contraseñas no coinciden.');
+    }
+    // Se confirma con la contraseña de la Dueña (quien está en Configuración)
+    if (!duena || actual !== duena.contrasena) return error('Tu contraseña actual no es correcta.');
+
+    const cambio = { ...u, nombre, usuario, ...(pass ? { contrasena: pass } : {}) };
+    saveData('usuarios', usuarios.map(x => x.id === u.id ? cambio : x));
+    // Si me cambié a mí misma, actualizo la sesión abierta
+    if (yo.clave === u.clave) {
+      const { contrasena: _c, ...sesion } = cambio;
+      sessionStorage.setItem('siro_user', JSON.stringify(sesion));
+      renderNavbar('configuracion');
+    }
+    cerrarModalUsuario(); renderUsuarios();
+    avisar(pass ? `Datos y contraseña de ${nombre} actualizados` : `Datos de ${nombre} actualizados`);
+  }
+
+  function guardarConfig() {
+    const num = id => parseFloat(document.getElementById(id).value);
+    const costoPorMesa = num('cfg-costo-mesa'), personasPorMesa = num('cfg-personas-mesa');
+    if (!(costoPorMesa > 0) || !(personasPorMesa > 0)) return;
+    saveData('config', { ...getData('config'),
+      costoPorMesa, personasPorMesa,
+      anticipoPct: Math.min(100, Math.max(0, num('cfg-anticipo') || 0)),
+      arrendador: document.getElementById('cfg-arrendador').value.trim(),
+    });
+    const alerta = document.getElementById('alert-config');
+    alerta.style.display = 'flex';
+    setTimeout(() => alerta.style.display = 'none', 2500);
+  }
+
+  function escH(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ── Servicios ──
+  function desglosePiezas(piezas) {
+    const sueltas = piezas.filter(p => !p.grupo);
+    const grupos = {};
+    piezas.filter(p => p.grupo).forEach(p => (grupos[p.grupo] = grupos[p.grupo] || []).push(p));
+    return [
+      ...sueltas.map(p => `${escH(p.nombre)} ${formatMoney(p.costo)}`),
+      ...Object.entries(grupos).map(([g, ps]) => `${escH(g)}: ${ps.map(p => `${escH(p.nombre)} ${formatMoney(p.costo)}`).join(', ')}`),
+    ].join(' · ');
+  }
+
+  function renderServicios() {
+    renderServiciosTabla();
+    renderTarjetasPiezas();
+  }
+  function renderServiciosTabla() {
+    const servicios = getData('servicios');
+    document.getElementById('tabla-servicios').innerHTML = servicios.map(s => `
+      <tr>
+        <td><strong>${escH(s.nombre)}</strong>
+          ${s.tipo === 'piezas' ? `<div class="desglose">${desglosePiezas(s.piezas || [])}</div>` : ''}</td>
+        <td>${s.tipo === 'piezas' ? '<span class="badge badge-completada">Por pieza</span>' : formatMoney(s.costo)}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-outline btn-ico" title="Modificar" aria-label="Modificar" onclick="editarServicio(${s.id})">${icono('editar')}</button>
+            <button class="btn btn-sm btn-danger btn-ico" title="Eliminar" aria-label="Eliminar" onclick="eliminarServicio(${s.id})">${icono('eliminar')}</button>
+          </div>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" style="text-align:center;color:#aaa;">Sin servicios</td></tr>';
+  }
+
+  // ── Editor directo de piezas (Loza) ──
+  function renderTarjetasPiezas() {
+    const porPieza = getData('servicios').filter(s => s.tipo === 'piezas');
+    document.getElementById('tarjetas-piezas').innerHTML = porPieza.map(s => `
+      <div class="card tarjeta-piezas" style="margin-top:20px;" data-servicio="${s.id}">
+        <div class="card-header">
+          <span class="card-title">Piezas de ${escH(s.nombre)}</span>
+          <span class="guardado" id="guardado-${s.id}">✓ Guardado</span>
+        </div>
+        <div class="piezas-edit">
+          <div class="pieza-fila pieza-cab"><span>Pieza</span><span>Grupo (ej. Cubiertos)</span><span>Precio por pieza</span><span></span></div>
+          ${(s.piezas || []).map(p => filaPiezaHTML(s.id, p)).join('')}
+        </div>
+        <div class="piezas-pie">
+          <button class="btn btn-sm btn-outline" onclick="nuevaPieza(${s.id})">+ Agregar pieza</button>
+          <span class="piezas-total">${(s.piezas || []).length} piezas · los cambios se guardan solos</span>
+        </div>
+      </div>`).join('');
+  }
+  function filaPiezaHTML(sid, p) {
+    return `<div class="pieza-fila" data-pieza="${p.id}">
+      <input class="form-control" value="${escH(p.nombre)}" placeholder="Nombre de la pieza" aria-label="Nombre de la pieza" onchange="cambiarPieza(${sid}, ${p.id}, 'nombre', this.value)"/>
+      <input class="form-control" value="${escH(p.grupo || '')}" placeholder="Sin grupo" aria-label="Grupo" onchange="cambiarPieza(${sid}, ${p.id}, 'grupo', this.value)"/>
+      <div class="costo-campo"><span>$</span><input class="form-control" type="number" min="0" step="0.5" value="${p.costo}" aria-label="Precio de ${escH(p.nombre)}" onchange="cambiarPieza(${sid}, ${p.id}, 'costo', this.value)"/></div>
+      <button type="button" title="Quitar ${escH(p.nombre)}" aria-label="Quitar ${escH(p.nombre)}" onclick="quitarPieza(${sid}, ${p.id})">${icono('eliminar')}</button>
+    </div>`;
+  }
+  function guardarPiezas(sid, fn, repintar) {
+    const servicios = getData('servicios').map(s => s.id === sid ? { ...s, piezas: fn(s.piezas || []) } : s);
+    saveData('servicios', servicios);
+    if (repintar) renderServicios(); else renderServiciosTabla();
+    const g = document.getElementById('guardado-' + sid);
+    if (g) { g.classList.add('si'); clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove('si'), 1600); }
+  }
+  function cambiarPieza(sid, pid, campo, valor) {
+    const v = campo === 'costo' ? (parseFloat(valor) || 0) : String(valor).trim();
+    if (campo === 'nombre' && !v) { renderServicios(); return; }
+    guardarPiezas(sid, ps => ps.map(p => p.id === pid ? { ...p, [campo]: v } : p), false);
+  }
+  function quitarPieza(sid, pid) {
+    const s = getData('servicios').find(x => x.id === sid);
+    const p = s && s.piezas.find(x => x.id === pid);
+    if (!p || !confirm(`¿Quitar "${p.nombre}" de ${s.nombre}?`)) return;
+    guardarPiezas(sid, ps => ps.filter(x => x.id !== pid), true);
+  }
+  function nuevaPieza(sid) {
+    let nuevoId;
+    guardarPiezas(sid, ps => { nuevoId = nextId(ps); return [...ps, { id: nuevoId, nombre: 'Nueva pieza', grupo: '', costo: 0 }]; }, true);
+    const input = document.querySelector(`[data-servicio="${sid}"] [data-pieza="${nuevoId}"] input`);
+    if (input) { input.focus(); input.select(); }
+  }
+
+  function tipoSeleccionado() { return document.querySelector('input[name="s-tipo"]:checked').value; }
+  function cambiarTipoServicio() {
+    const porPieza = tipoSeleccionado() === 'piezas';
+    document.getElementById('grupo-costo').style.display  = porPieza ? 'none' : 'block';
+    document.getElementById('grupo-piezas').style.display = porPieza ? 'block' : 'none';
+    if (porPieza && !document.querySelector('#piezas-edit .pieza-fila')) agregarFilaPieza();
+  }
+  function pintarPiezas(piezas) {
+    document.getElementById('piezas-edit').innerHTML =
+      `<div class="pieza-fila pieza-cab"><span>Pieza</span><span>Grupo (opcional)</span><span>Costo</span><span></span></div>`;
+    piezas.forEach(p => agregarFilaPieza(p));
+  }
+  function agregarFilaPieza(p = {}) {
+    const cont = document.getElementById('piezas-edit');
+    if (!cont.querySelector('.pieza-cab')) pintarPiezas([]);
+    cont.insertAdjacentHTML('beforeend', `
+      <div class="pieza-fila">
+        <input class="form-control p-nombre" placeholder="Ej. Plato" value="${escH(p.nombre || '')}"/>
+        <input class="form-control p-grupo" placeholder="Ej. Cubiertos" value="${escH(p.grupo || '')}"/>
+        <input class="form-control p-costo" type="number" min="0" step="0.5" placeholder="$0" value="${p.costo ?? ''}"/>
+        <button type="button" title="Quitar" aria-label="Quitar pieza" onclick="this.parentElement.remove()">${icono('eliminar')}</button>
+      </div>`);
+  }
+
+  function abrirModal() {
+    editandoId = null;
+    document.getElementById('modal-titulo').textContent = 'Nuevo Servicio';
+    document.getElementById('s-nombre').value = '';
+    document.getElementById('s-costo').value  = '';
+    document.querySelector('input[name="s-tipo"][value="fijo"]').checked = true;
+    pintarPiezas([]);
+    cambiarTipoServicio();
+    document.getElementById('alerta-srv').style.display = 'none';
+    document.getElementById('modal-servicio').classList.add('active');
+  }
+
+  function cerrarModal() { document.getElementById('modal-servicio').classList.remove('active'); }
+
+  function editarServicio(id) {
+    const s = getData('servicios').find(x => x.id === id);
+    if (!s) return;
+    editandoId = id;
+    document.getElementById('modal-titulo').textContent = 'Editar Servicio';
+    document.getElementById('s-nombre').value = s.nombre;
+    document.getElementById('s-costo').value  = s.tipo === 'piezas' ? '' : s.costo;
+    document.querySelector(`input[name="s-tipo"][value="${s.tipo === 'piezas' ? 'piezas' : 'fijo'}"]`).checked = true;
+    pintarPiezas(s.piezas || []);
+    cambiarTipoServicio();
+    document.getElementById('alerta-srv').style.display = 'none';
+    document.getElementById('modal-servicio').classList.add('active');
+  }
+
+  function guardarServicio() {
+    const nombre = document.getElementById('s-nombre').value.trim();
+    const tipo   = tipoSeleccionado();
+    const alerta = document.getElementById('alerta-srv');
+    let datos;
+    if (tipo === 'piezas') {
+      const piezas = [...document.querySelectorAll('#piezas-edit .pieza-fila:not(.pieza-cab)')].map((f, i) => ({
+        id: i + 1,
+        nombre: f.querySelector('.p-nombre').value.trim(),
+        grupo:  f.querySelector('.p-grupo').value.trim(),
+        costo:  parseFloat(f.querySelector('.p-costo').value) || 0,
+      })).filter(p => p.nombre);
+      if (!nombre || !piezas.length) {
+        alerta.textContent = '⚠ Escribe el nombre y al menos una pieza.'; alerta.style.display = 'flex'; return;
+      }
+      datos = { nombre, tipo: 'piezas', costo: 0, piezas };
+    } else {
+      const costo = parseFloat(document.getElementById('s-costo').value);
+      if (!nombre || !costo) {
+        alerta.textContent = '⚠ Nombre y costo son obligatorios.'; alerta.style.display = 'flex'; return;
+      }
+      datos = { nombre, tipo: 'fijo', costo, piezas: undefined };
+    }
+    let servicios = getData('servicios');
+    if (editandoId) servicios = servicios.map(s => s.id === editandoId ? { ...s, ...datos } : s);
+    else servicios.push({ id: nextId(servicios), ...datos });
+    saveData('servicios', servicios);
+    cerrarModal(); renderServicios();
+  }
+
+  function eliminarServicio(id) {
+    if (!confirm('¿Eliminar este servicio del catálogo?')) return;
+    const servicios = getData('servicios').filter(s => s.id !== id);
+    saveData('servicios', servicios);
+    renderServicios();
+  }
+
+  // ── Colores de mantelería ──
+  function renderColores() {
+    const colores = getData('colores');
+    document.getElementById('lista-colores').innerHTML = colores.map(c => `
+      <span class="color-chip">
+        <span class="swatch" style="background:${escH(c.hex)}"></span>${escH(c.nombre)}
+        <button title="Quitar ${escH(c.nombre)}" aria-label="Quitar ${escH(c.nombre)}" onclick="eliminarColor(${c.id})">${icono('cerrar')}</button>
+      </span>`).join('') || '<p style="font-size:13px;color:var(--tinta-3);">Aún no hay colores.</p>';
+  }
+  function agregarColor() {
+    const nombre = document.getElementById('c-nombre').value.trim();
+    const hex    = document.getElementById('c-hex').value;
+    const alerta = document.getElementById('alerta-color');
+    const colores = getData('colores');
+    if (!nombre) { alerta.textContent = '⚠ Escribe el nombre del color.'; alerta.style.display = 'flex'; return; }
+    if (colores.some(c => c.nombre.toLowerCase() === nombre.toLowerCase())) {
+      alerta.textContent = '⚠ Ese color ya está en la lista.'; alerta.style.display = 'flex'; return;
+    }
+    alerta.style.display = 'none';
+    colores.push({ id: nextId(colores), nombre, hex });
+    saveData('colores', colores);
+    document.getElementById('c-nombre').value = '';
+    renderColores();
+  }
+  function eliminarColor(id) {
+    const c = getData('colores').find(x => x.id === id);
+    if (!c || !confirm(`¿Quitar el color "${c.nombre}"?`)) return;
+    saveData('colores', getData('colores').filter(x => x.id !== id));
+    renderColores();
+  }
+</script>
+</body>
+</html>

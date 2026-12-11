@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Iniciar sesión</title>
+<script src="js/fondos.js"></script>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+  body.tema-claro { min-height: 100vh; }
+  .login {
+    position: fixed; inset: 18px;
+    display: grid; grid-template-columns: minmax(380px, 0.9fr) 1.1fr;
+    gap: 18px; padding: 18px;
+    background: var(--lienzo); border-radius: 30px;
+    box-shadow: 0 24px 60px rgba(30,45,35,0.12);
+  }
+
+  /* ── Columna del formulario ── */
+  .lado-form {
+    display: flex; flex-direction: column;
+    padding: 26px 40px 26px 40px;
+    overflow-y: auto;
+  }
+  .marca { display: flex; align-items: center; gap: 12px; }
+  .marca-ico {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--acento-suave); color: var(--acento);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .marca-ico .logo-hoja { width: 22px; height: 22px; color: var(--acento); }
+  .marca-txt strong { display: block; font-size: 16px; font-weight: 700; color: var(--tinta); letter-spacing: 0.2px; }
+  .marca-txt span { font-size: 12px; color: var(--tinta-3); }
+
+  .form-centro { margin: auto 0; max-width: 380px; width: 100%; align-self: center; padding: 30px 0; }
+  .form-centro h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; color: var(--tinta); }
+  .form-centro .sub { font-size: 14px; color: var(--tinta-2); margin: 4px 0 28px; }
+
+  .perfil-selector { display: flex; gap: 4px; background: #fff; padding: 4px; border-radius: 14px; margin-bottom: 22px; box-shadow: 0 1px 4px rgba(30,45,35,0.05); }
+  .perfil-btn {
+    flex: 1; padding: 10px; border-radius: 11px; border: none; background: transparent; cursor: pointer;
+    font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--tinta-2);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .perfil-btn .ico { display: block; width: 17px; height: 17px; }
+  .perfil-btn:hover { color: var(--tinta); }
+  .perfil-btn.active { background: var(--oscuro); color: #fff; font-weight: 600; }
+
+  .campo { position: relative; }
+  .campo .ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--tinta-3); pointer-events: none; }
+  .campo .form-control { padding: 13px 14px 13px 42px; background: #fff; border-color: #dde2da; font-size: 14.5px; }
+  .campo .form-control:focus { border-color: var(--acento); }
+  .ver-pass {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    border: none; background: transparent; cursor: pointer; color: var(--tinta-3);
+    width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  }
+  .ver-pass:hover { background: var(--lienzo); color: var(--tinta); }
+  .ver-pass svg { width: 18px; height: 18px; }
+
+  .olvido { display: block; text-align: right; font-size: 12.5px; color: var(--tinta-2); margin: -4px 0 22px; }
+  .olvido:hover { color: var(--tinta); }
+  .btn-ingresar { width: 100%; justify-content: center; padding: 14px; font-size: 14px; border-radius: 14px; }
+  .btn-ingresar svg { width: 17px; height: 17px; }
+  .pie { font-size: 12px; color: var(--tinta-3); }
+
+  /* ── Columna de la foto ── */
+  .lado-foto {
+    position: relative; border-radius: 24px; overflow: hidden;
+    background: var(--oscuro) var(--bg-img) center / cover no-repeat;
+    transition: background-image 0.8s ease;
+    color: #fff;
+  }
+  .lado-foto::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(10,18,12,0.65) 100%);
+  }
+  .foto-texto { position: absolute; left: 32px; right: 32px; bottom: 30px; z-index: 1; }
+  .foto-texto .etiqueta {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 6px 12px; border-radius: 20px; margin-bottom: 12px;
+  }
+  .lado-foto .foto-texto h2 { font-size: clamp(22px, 2.4vw, 32px); font-weight: 700; line-height: 1.2; color: #fff; max-width: 440px; }
+  .lado-foto .foto-texto p { color: rgba(255,255,255,0.8); font-size: 14px; margin-top: 6px; max-width: 420px; }
+  .foto-controles { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+  .puntos { display: flex; gap: 6px; }
+  .puntos button { width: 8px; height: 8px; border-radius: 8px; border: none; padding: 0; cursor: pointer; background: rgba(255,255,255,0.45); transition: width 0.2s, background 0.2s; }
+  .puntos button.active { width: 26px; background: #fff; }
+  .flechas { display: flex; gap: 8px; }
+  .flechas button {
+    width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(255,255,255,0.2); color: #fff;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s;
+  }
+  .flechas button:hover { background: #fff; color: var(--tinta); }
+  .flechas svg { width: 18px; height: 18px; }
+
+  @media (max-width: 900px) {
+    .login { grid-template-columns: 1fr; inset: 0; border-radius: 0; overflow-y: auto; }
+    .lado-foto { min-height: 240px; order: -1; }
+    .lado-form { padding: 10px 14px 20px; overflow: visible; }
+    .lado-form .marca { display: none; }
+    .form-centro { padding: 10px 0 20px; }
+    .foto-texto { left: 20px; right: 20px; bottom: 18px; }
+    .lado-foto .foto-texto p { display: none; }
+  }
+</style>
+</head>
+<body class="tema-claro">
+<div class="login">
+
+  <section class="lado-form">
+    <div class="marca">
+      <div class="marca-ico"><svg class="logo-hoja" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3C10 3 4 8.5 4 16c0 1.6.4 3 1 4l1.4-1.4C9 13 13 10 17 8c-3.4 2.6-6.5 6-8.4 10.3C9.6 18.8 10.8 19 12 19c6.5 0 9-6.5 9-16z"/></svg></div>
+      <div class="marca-txt"><strong>Salón Oyamel</strong><span>SIRO · Sistema de reservaciones</span></div>
+    </div>
+
+    <div class="form-centro">
+      <h1>Bienvenido</h1>
+      <p class="sub">Elige tu perfil e ingresa para continuar.</p>
+
+      <div class="perfil-selector" role="tablist" aria-label="Perfil">
+        <button type="button" class="perfil-btn active" onclick="seleccionarPerfil('duena', this)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.6 9.1l5.8-.8z"/></svg>Dueña
+        </button>
+        <button type="button" class="perfil-btn" onclick="seleccionarPerfil('asistente', this)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Asistente
+        </button>
+      </div>
+
+      <div id="alerta" class="alert alert-error" style="display:none;"></div>
+
+      <div class="form-group">
+        <label for="usuario">Usuario</label>
+        <div class="campo">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <input type="text" id="usuario" class="form-control" placeholder="Tu usuario" autocomplete="username"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="contrasena">Contraseña</label>
+        <div class="campo">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <input type="password" id="contrasena" class="form-control" placeholder="Tu contraseña" autocomplete="current-password"/>
+          <button type="button" class="ver-pass" aria-label="Mostrar contraseña" onclick="verContrasena(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <a class="olvido" href="#" onclick="mostrarAlerta('Pide a la Dueña que restablezca tu contraseña.');return false;">¿Olvidaste tu contraseña?</a>
+
+      <button class="btn btn-primary btn-ingresar" onclick="iniciarSesion()">
+        Ingresar
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <p class="pie">Salón de Eventos Oyamel · Zitácuaro, Mich.</p>
+  </section>
+
+  <section class="lado-foto" aria-label="Fotos del salón">
+    <div class="foto-texto">
+      <span class="etiqueta">Salón de eventos</span>
+      <h2>Reservaciones, contratos y pagos en un solo lugar.</h2>
+      <p>Bodas, XV años, bautizos y graduaciones del Salón Oyamel.</p>
+      <div class="foto-controles">
+        <div class="puntos" id="puntos"></div>
+        <div class="flechas">
+          <button onclick="cambiarFoto(-1)" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+          <button onclick="cambiarFoto(1)" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="js/auth.js"></script>
+<script>
+  function verContrasena(btn) {
+    const i = document.getElementById('contrasena');
+    i.type = i.type === 'password' ? 'text' : 'password';
+    btn.setAttribute('aria-label', i.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña');
+  }
+
+  // ── Carrusel de fotos del salón ──
+  const puntos = document.getElementById('puntos');
+  for (let i = 0; i < SiroFondo.total; i++) {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', 'Foto ' + (i + 1));
+    b.onclick = () => { SiroFondo.ir(i); pintar(); reiniciar(); };
+    puntos.appendChild(b);
+  }
+  function pintar() { [...puntos.children].forEach((b, i) => b.classList.toggle('active', i === SiroFondo.actual)); }
+  function cambiarFoto(d) { d > 0 ? SiroFondo.siguiente() : SiroFondo.anterior(); pintar(); reiniciar(); }
+  let auto;
+  function reiniciar() {
+    clearInterval(auto);
+    if (SiroFondo.total > 1) auto = setInterval(() => { SiroFondo.siguiente(); pintar(); }, 7000);
+  }
+  pintar(); reiniciar();
+</script>
+</body>
+</html>

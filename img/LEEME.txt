@@ -1,0 +1,12 @@
+FOTOS DEL SALÓN
+===============
+Las imágenes salon-1.jpg, salon-2.jpg y salon-3.jpg son de muestra (follaje verde).
+
+Para poner fotos reales del salón:
+  1. Copia tus fotos a esta carpeta con los mismos nombres (salon-1.jpg, salon-2.jpg, ...),
+     o con cualquier nombre y agrégalas a la lista en  js/fondos.js
+  2. Formato recomendado: JPG horizontal, ~1920x1080 px, menos de 500 KB.
+  3. Funcionan mejor fotos con zonas oscuras o de vegetación: el texto blanco se lee encima.
+
+En la pantalla de inicio las fotos rotan cada 7 segundos (flechas y rombos para cambiarlas).
+Las páginas internas usan la última foto que se mostró en el inicio.

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Contratos</title>
+<script src="../js/fondos.js"></script>
+<link rel="stylesheet" href="../css/styles.css"/>
+<style>
+  [hidden] { display: none !important; }
+  .ayuda { font-size: 12.5px; color: var(--tinta-3); }
+  .desglose { background: var(--lienzo); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; font-size: 13.5px; }
+  .desglose div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--tinta-2); }
+  .desglose b { color: var(--tinta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .desglose .fin { border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 8px; font-size: 15px; }
+  .desglose .fin span, .desglose .fin b { color: var(--tinta); font-weight: 700; }
+  .cliente-res { background: var(--lienzo); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; color: var(--tinta-2); }
+  .cliente-res strong { color: var(--tinta); }
+  .acciones-contrato { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+  .link-sugerido { border: none; background: none; padding: 4px 0 0; cursor: pointer; font-family: var(--font); font-size: 12px; font-weight: 600; color: var(--acento); }
+  .link-sugerido:hover { text-decoration: underline; }
+  .aviso-cambio { display: flex; align-items: center; gap: 10px; background: #fdf3dc; color: #8a6210; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
+</style>
+</head>
+<body class="tema-claro">
+<div class="app-frame">
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <main class="main-content llena">
+
+    <div class="page-header">
+      <div class="page-titulo"><h1>Contratos</h1><p>Genera contratos y registra los abonos de cada evento.</p></div>
+      <div class="page-acciones"></div>
+    </div>
+
+    <div class="crece rejilla-llena" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Lista contratos -->
+      <div class="card crece">
+        <div class="card-header">
+          <span class="card-title">Contratos</span>
+          <button class="btn btn-sm btn-primary" onclick="abrirModalContrato()">+ Generar</button>
+        </div>
+        <div class="table-wrapper lista-fija">
+          <table>
+            <thead><tr><th>Folio</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Saldo</th><th></th></tr></thead>
+            <tbody id="tabla-contratos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detalle contrato seleccionado -->
+      <div class="card crece">
+        <div class="card-header">
+          <span class="card-title">Pagos del contrato</span>
+          <button class="btn btn-sm btn-primary" id="btn-registrar-pago" onclick="abrirModalPago()" style="display:none;">+ Registrar pago</button>
+        </div>
+        <div id="detalle-contrato" class="relleno">
+          <p style="color:#aaa;font-size:14px;">Selecciona un contrato para ver sus pagos.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</div><!-- /app-frame -->
+
+<!-- Modal Generar / Editar Contrato -->
+<div class="modal-overlay" id="modal-contrato">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="mc-titulo">Generar contrato</h3>
+      <button class="modal-close" onclick="cerrarModalContrato()" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="alerta-contrato" class="alert alert-error" style="display:none;"></div>
+    <div class="form-group" id="mc-grupo-res">
+      <label>Reservación *</label>
+      <select id="f-reservacion" class="form-control" onchange="calcularTotal()">
+        <option value="">Selecciona una reservación...</option>
+      </select>
+    </div>
+    <div class="cliente-res" id="mc-res-fija" hidden></div>
+
+    <div class="desglose" id="mc-desglose" hidden></div>
+
+    <div class="form-row">
+      <div class="form-group" id="grupo-costo-mesa">
+        <label>Costo por mesa</label>
+        <input type="number" id="f-costo-mesa" class="form-control" min="0" oninput="calcularTotal()"/>
+      </div>
+      <div class="form-group">
+        <label>Ajuste o descuento</label>
+        <input type="number" id="f-ajuste" class="form-control" placeholder="0" oninput="calcularTotal()"/>
+      </div>
+    </div>
+    <div class="form-group" id="grupo-concepto" style="display:none;">
+      <label>Concepto del ajuste</label>
+      <input type="text" id="f-concepto" class="form-control" placeholder="Ej. Descuento por pago de contado"/>
+    </div>
+    <p class="ayuda" style="margin:-8px 0 14px;">Usa un número negativo para descuento (ej. -500).</p>
+    <div class="form-row">
+      <div class="form-group" id="grupo-anticipo">
+        <label>Anticipo requerido</label>
+        <input type="number" id="f-anticipo" class="form-control" min="0" value="0"/>
+        <button type="button" class="link-sugerido" id="anticipo-sugerido" hidden onclick="usarAnticipoSugerido()"></button>
+      </div>
+      <div class="form-group">
+        <label>Fecha de firma</label>
+        <input type="date" id="f-fecha-firma" class="form-control"/>
+      </div>
+    </div>
+    <p class="ayuda">Si después modificas la reservación (mesas, loza o servicios), el total del contrato se actualiza solo.</p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModalContrato()">Cancelar</button>
+      <button class="btn btn-primary" id="mc-guardar" onclick="guardarContrato()">Generar contrato</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Registrar Pago -->
+<div class="modal-overlay" id="modal-pago">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Registrar Pago</h3>
+      <button class="modal-close" onclick="cerrarModalPago()">✕</button>
+    </div>
+    <div id="alerta-pago" class="alert alert-error" style="display:none;"></div>
+    <div id="resumen-pago" class="alert alert-success" style="margin-bottom:14px;"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Monto *</label>
+        <input type="number" id="p-monto" class="form-control" placeholder="$0.00" oninput="verificarMonto()"/>
+      </div>
+      <div class="form-group">
+        <label>Método de pago *</label>
+        <select id="p-metodo" class="form-control">
+          <option>Efectivo</option>
+          <option>Transferencia</option>
+          <option>Tarjeta</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Fecha de pago *</label>
+      <input type="date" id="p-fecha" class="form-control"/>
+    </div>
+    <div id="advertencia-monto" class="alert alert-warning" style="display:none;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModalPago()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPago()">Registrar pago</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  renderNavbar('pagos');
+  let contratoSeleccionado = null;
+
+  function renderContratos() {
+    const contratos     = getData('contratos');
+    const reservaciones = getData('reservaciones');
+
+    document.getElementById('tabla-contratos').innerHTML = contratos.map(c => {
+      const r = reservaciones.find(x => x.id === c.reservacionId);
+      const pct = c.total ? Math.round((1 - c.saldoPendiente/c.total)*100) : 0;
+      return `
+        <tr style="cursor:pointer;" onclick="seleccionarContrato(${c.id})">
+          <td><strong>${c.folio}</strong></td>
+          <td>${r ? r.cliente : '—'}</td>
+          <td>${c.estado === 'Cancelado' ? '<span class="badge badge-cancelada">Cancelado</span>' : '<span class="badge badge-confirmada">Activo</span>'}</td>
+          <td>${formatMoney(c.total)}</td>
+          ${c.estado === 'Cancelado' ? `<td colspan="2" style="color:var(--tinta-3);">—</td>` : `
+          <td style="color:${c.saldoPendiente>0?'var(--rojo)':'var(--verde-dark)'};">
+            ${formatMoney(c.saldoPendiente)}
+          </td>
+          <td>
+            <div class="progress-bar" style="width:70px;">
+              <div class="progress-fill" style="width:${pct}%"></div>
+            </div>
+          </td>`}
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:24px;">Sin contratos</td></tr>';
+  }
+
+  function seleccionarContrato(id) {
+    const c = getData('contratos').find(x => x.id === id);
+    if (!c) return;
+    contratoSeleccionado = c;
+    const r = getData('reservaciones').find(x => x.id === c.reservacionId);
+    if (!r) return;
+    const d = desgloseContrato(c, r);
+    const cancelado = c.estado === 'Cancelado';
+    if (cancelado) { d.total = c.total; d.saldo = 0; }
+    const pct = d.total ? Math.round(d.pagado / d.total * 100) : 0;
+    const fila = (t, v, extra = '') => `<div style="display:flex;justify-content:space-between;"><span>${t}</span><strong ${extra}>${v}</strong></div>`;
+
+    document.getElementById('btn-registrar-pago').style.display = !cancelado && d.saldo > 0 ? 'inline-flex' : 'none';
+    document.getElementById('detalle-contrato').innerHTML = `
+      <div style="margin-bottom:10px;">
+        <p style="font-size:13px;color:var(--gris-texto);">Contrato <strong>${c.folio}</strong> — ${r.tipo} · ${r.cliente}</p>
+        <p style="font-size:12px;color:var(--gris-texto);">Evento: ${formatFecha(r.fecha)} · Firma: ${formatFecha(c.fechaFirma)}</p>
+      </div>
+      ${cancelado ? `<div class="alert alert-error">Contrato cancelado el ${formatFecha(c.canceladoEn)}${c.motivoCancelacion ? ' · ' + c.motivoCancelacion : ''}. Los pagos registrados se conservan.</div>` : ''}
+      ${!cancelado && c.cambiosSinImprimir ? `<div class="aviso-cambio">⚠ La reservación cambió después de imprimir este contrato. Vuelve a imprimirlo para firmarlo actualizado.</div>` : ''}
+      <div class="acciones-contrato">
+        <a class="btn btn-sm btn-primary" href="contrato.html?id=${c.id}">${icono('imprimir')} Imprimir contrato</a>
+        ${cancelado ? '' : `<button class="btn btn-sm btn-outline" onclick="abrirEditarContrato(${c.id})">${icono('editar')} Editar contrato</button>`}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;font-size:13.5px;">
+        ${fila(`${d.mesas} mesas × ${formatMoney(d.costoPorMesa)}`, formatMoney(d.renta))}
+        ${d.loza ? fila('Loza', formatMoney(d.loza)) : ''}
+        ${d.otros ? fila('Otros servicios', formatMoney(d.otros)) : ''}
+        ${d.ajuste ? fila(c.conceptoAjuste || (d.ajuste < 0 ? 'Descuento' : 'Ajuste'), formatMoney(d.ajuste)) : ''}
+        <div style="border-top:1px solid var(--borde);margin-top:2px;"></div>
+        ${fila('Total', formatMoney(d.total))}
+        ${fila('Pagado', formatMoney(d.pagado), 'style="color:var(--positivo);"')}
+        ${cancelado ? '' : fila('Saldo pendiente', formatMoney(d.saldo), `style="color:${d.saldo > 0 ? 'var(--negativo)' : 'var(--positivo)'};"`)}
+      </div>
+      <div class="progress-bar" style="margin-bottom:16px;">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+      <p style="font-size:12px;color:var(--gris-texto);margin-bottom:10px;">Pagos registrados (${d.pagos.length})</p>
+      ${d.pagos.length ? `
+        <table>
+          <thead><tr><th>#</th><th>Fecha</th><th>Monto</th><th>Método</th></tr></thead>
+          <tbody>
+            ${d.pagos.map((p,i) => `<tr><td>${i+1}</td><td>${formatFecha(p.fecha)}</td><td>${formatMoney(p.monto)}</td><td>${p.metodo}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '<p style="color:#aaa;font-size:13px;">Sin pagos registrados aún.</p>'}
+    `;
+  }
+
+  // ── Modal Contrato (generar y editar) ──
+  let editandoContratoId = null;
+
+  function abrirModalContrato(resId) {
+    editandoContratoId = null;
+    const reservaciones = getData('reservaciones');
+    const contratos     = getData('contratos');
+    const sinContrato   = reservaciones.filter(r => r.estado !== 'Cancelada' && !contratos.find(c => c.reservacionId === r.id));
+    const sel = document.getElementById('f-reservacion');
+    sel.innerHTML = '<option value="">Selecciona una reservación...</option>' +
+      sinContrato.map(r => `<option value="${r.id}">${r.folio} — ${r.cliente} (${formatFecha(r.fecha)})</option>`).join('');
+    if (resId) sel.value = resId;
+    document.getElementById('mc-titulo').textContent = 'Generar contrato';
+    document.getElementById('mc-guardar').textContent = 'Generar contrato';
+    document.getElementById('mc-grupo-res').hidden = false;
+    document.getElementById('mc-res-fija').hidden = true;
+    document.getElementById('grupo-costo-mesa').hidden = false;
+    document.getElementById('grupo-anticipo').hidden = false;
+    document.getElementById('f-costo-mesa').value = configContrato().costoPorMesa;
+    document.getElementById('f-ajuste').value = '';
+    document.getElementById('f-concepto').value = '';
+    document.getElementById('f-anticipo').value = 0;
+    document.getElementById('f-fecha-firma').value = hoyISO();
+    document.getElementById('alerta-contrato').style.display = 'none';
+    calcularTotal();
+    document.getElementById('modal-contrato').classList.add('active');
+  }
+
+  function abrirEditarContrato(id) {
+    const c = getData('contratos').find(x => x.id === id);
+    const r = c && getData('reservaciones').find(x => x.id === c.reservacionId);
+    if (!r) return;
+    editandoContratoId = id;
+    document.getElementById('mc-titulo').textContent = `Editar contrato ${c.folio}`;
+    document.getElementById('mc-guardar').textContent = 'Guardar cambios';
+    document.getElementById('mc-grupo-res').hidden = true;
+    document.getElementById('grupo-costo-mesa').hidden = true;
+    document.getElementById('grupo-anticipo').hidden = true;
+    const fija = document.getElementById('mc-res-fija');
+    fija.hidden = false;
+    fija.innerHTML = `<strong>${r.folio} — ${r.cliente}</strong><br/>${r.tipo} · ${formatFecha(r.fecha)} · ${mesasDe(r)} mesas`;
+    document.getElementById('f-reservacion').innerHTML = `<option value="${r.id}">${r.folio}</option>`;
+    document.getElementById('f-reservacion').value = r.id;
+    document.getElementById('f-costo-mesa').value = c.costoPorMesa ?? configContrato().costoPorMesa;
+    document.getElementById('f-ajuste').value = c.ajuste || '';
+    document.getElementById('f-concepto').value = c.conceptoAjuste || '';
+    document.getElementById('f-anticipo').value = c.anticipo || 0;
+    document.getElementById('f-fecha-firma').value = c.fechaFirma;
+    document.getElementById('alerta-contrato').style.display = 'none';
+    calcularTotal();
+    document.getElementById('modal-contrato').classList.add('active');
+  }
+
+  function cerrarModalContrato() { document.getElementById('modal-contrato').classList.remove('active'); }
+
+  // Contrato "en borrador" con lo que hay en el formulario
+  function contratoDelFormulario() {
+    return {
+      id: editandoContratoId || -1,
+      costoPorMesa: parseFloat(document.getElementById('f-costo-mesa').value) || 0,
+      ajuste: parseFloat(document.getElementById('f-ajuste').value) || 0,
+      conceptoAjuste: document.getElementById('f-concepto').value.trim(),
+    };
+  }
+
+  function calcularTotal() {
+    const id = parseInt(document.getElementById('f-reservacion').value);
+    const caja = document.getElementById('mc-desglose');
+    const ajuste = parseFloat(document.getElementById('f-ajuste').value) || 0;
+    document.getElementById('grupo-concepto').style.display = ajuste ? 'block' : 'none';
+    if (!id) { caja.hidden = true; document.getElementById('anticipo-sugerido').hidden = true; return; }
+    const r = getData('reservaciones').find(x => x.id === id);
+    const d = desgloseContrato(contratoDelFormulario(), r);
+    caja.hidden = false;
+    caja.innerHTML = `
+      <div><span>${r.tipo} · ${d.mesas} mesas × ${formatMoney(d.costoPorMesa)}</span><b>${formatMoney(d.renta)}</b></div>
+      ${d.loza ? `<div><span>Loza</span><b>${formatMoney(d.loza)}</b></div>` : ''}
+      ${d.otros ? `<div><span>Otros servicios (${(r.servicios || []).filter(s => !s.piezas).map(s => s.nombre).join(', ')})</span><b>${formatMoney(d.otros)}</b></div>` : ''}
+      ${d.ajuste ? `<div><span>${d.ajuste < 0 ? 'Descuento' : 'Ajuste'}</span><b>${formatMoney(d.ajuste)}</b></div>` : ''}
+      ${r.mantel ? `<div><span>Mantelería</span><b>${r.mantel.nombre}</b></div>` : ''}
+      <div class="fin"><span>Total</span><b>${formatMoney(d.total)}</b></div>`;
+    // El anticipo empieza en $0; el sugerido se ofrece como opción
+    const pct = configContrato().anticipoPct;
+    const sug = Math.round(d.total * pct / 100);
+    const link = document.getElementById('anticipo-sugerido');
+    link.hidden = !sug;
+    link.dataset.valor = sug;
+    link.textContent = `Usar sugerido: ${formatMoney(sug)} (${pct}%)`;
+  }
+  function usarAnticipoSugerido() {
+    document.getElementById('f-anticipo').value = document.getElementById('anticipo-sugerido').dataset.valor;
+  }
+
+  function guardarContrato() {
+    const resId   = parseInt(document.getElementById('f-reservacion').value);
+    const anticipo= parseFloat(document.getElementById('f-anticipo').value) || 0;
+    const fecha   = document.getElementById('f-fecha-firma').value;
+    const borrador= contratoDelFormulario();
+    const alerta  = document.getElementById('alerta-contrato');
+    if (!resId || !fecha || !borrador.costoPorMesa) {
+      alerta.textContent = '⚠ Elige la reservación, el costo por mesa y la fecha de firma.'; alerta.style.display = 'flex'; return;
+    }
+    const contratos = getData('contratos');
+    let id;
+    if (editandoContratoId) {
+      id = editandoContratoId;
+      saveData('contratos', contratos.map(c => c.id === id
+        ? { ...c, costoPorMesa: borrador.costoPorMesa, ajuste: borrador.ajuste, conceptoAjuste: borrador.conceptoAjuste,
+            anticipo, fechaFirma: fecha, cambiosSinImprimir: c.impresoEn ? true : c.cambiosSinImprimir }
+        : c));
+    } else {
+      id = nextId(contratos);
+      contratos.push({ id, reservacionId: resId, folio: nextFolio(contratos, 'C'), fechaFirma: fecha,
+        costoPorMesa: borrador.costoPorMesa, ajuste: borrador.ajuste, conceptoAjuste: borrador.conceptoAjuste,
+        anticipo, total: 0, saldoPendiente: 0 });
+      saveData('contratos', contratos);
+      saveData('reservaciones', getData('reservaciones').map(r => r.id === resId && r.estado === 'Pendiente' ? { ...r, estado: 'Confirmada' } : r));
+    }
+    const c = recalcularContrato(id);
+    cerrarModalContrato(); renderContratos(); seleccionarContrato(id);
+    avisar(editandoContratoId ? `Contrato ${c.folio} actualizado: total ${formatMoney(c.total)}` : `Contrato ${c.folio} generado. Ya lo puedes imprimir.`);
+  }
+
+  // ── Modal Pago ──
+  function abrirModalPago() {
+    if (!contratoSeleccionado) return;
+    document.getElementById('resumen-pago').textContent =
+      `Contrato ${contratoSeleccionado.folio} · Saldo pendiente: ${formatMoney(contratoSeleccionado.saldoPendiente)}`;
+    document.getElementById('p-monto').value = '';
+    document.getElementById('p-fecha').value = hoyISO();
+    document.getElementById('advertencia-monto').style.display = 'none';
+    document.getElementById('alerta-pago').style.display = 'none';
+    document.getElementById('modal-pago').classList.add('active');
+  }
+
+  function cerrarModalPago() { document.getElementById('modal-pago').classList.remove('active'); }
+
+  function verificarMonto() {
+    const monto = parseFloat(document.getElementById('p-monto').value);
+    const adv = document.getElementById('advertencia-monto');
+    if (monto > contratoSeleccionado.saldoPendiente) {
+      adv.textContent = `⚠ El monto excede el saldo pendiente (${formatMoney(contratoSeleccionado.saldoPendiente)}).`;
+      adv.style.display = 'flex';
+    } else { adv.style.display = 'none'; }
+  }
+
+  function guardarPago() {
+    const monto  = parseFloat(document.getElementById('p-monto').value);
+    const metodo = document.getElementById('p-metodo').value;
+    const fecha  = document.getElementById('p-fecha').value;
+    const alerta = document.getElementById('alerta-pago');
+
+    if (!monto || !fecha) {
+      alerta.textContent = '⚠ Completa todos los campos.'; alerta.style.display = 'flex'; return;
+    }
+    if (monto > contratoSeleccionado.saldoPendiente) {
+      if (!confirm('El monto excede el saldo pendiente. ¿Confirmar de todas formas?')) return;
+    }
+
+    const pagos = getData('pagos');
+    pagos.push({ id: nextId(pagos), contratoId: contratoSeleccionado.id, fecha, monto, metodo });
+    saveData('pagos', pagos);
+
+    // Recalcula saldo (y marca Liquidada si llega a cero)
+    recalcularContrato(contratoSeleccionado.id);
+
+    cerrarModalPago();
+    renderContratos();
+    seleccionarContrato(contratoSeleccionado.id);
+  }
+
+  // Mantiene los totales al día con sus reservaciones
+  getData('contratos').forEach(c => recalcularContrato(c.id, { marcarCambio: true }));
+  renderContratos();
+
+  // Viene de una reservación: muestra su contrato o abre "Generar" con ella
+  const params = new URLSearchParams(window.location.search);
+  const resParam = parseInt(params.get('reservacion'));
+  if (resParam) {
+    const c = getData('contratos').find(x => x.reservacionId === resParam);
+    if (c) seleccionarContrato(c.id); else abrirModalContrato(resParam);
+    history.replaceState(null, '', location.pathname);
+  }
+</script>
+</body>
+</html>

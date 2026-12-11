@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Clientes</title>
+<script src="../js/fondos.js"></script>
+<link rel="stylesheet" href="../css/styles.css"/>
+<style>
+  .cliente-avatar {
+    width:38px;height:38px;border-radius:50%;
+    background:var(--acento-suave);color:var(--acento);
+    display:inline-flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;flex-shrink:0;
+  }
+</style>
+</head>
+<body class="tema-claro">
+<div class="app-frame">
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <main class="main-content llena">
+
+    <div class="page-header">
+      <div class="page-titulo"><h1>Clientes</h1><p>Registro y consulta de clientes.</p></div>
+      <div class="page-acciones"><button class="btn btn-primary" onclick="abrirModal()">+ Nuevo cliente</button></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;padding:14px 18px;">
+      <div style="position:relative;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--tinta-3);pointer-events:none;"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input type="text" id="filtro-buscar" class="form-control" style="padding-left:40px;" placeholder="Buscar por nombre o teléfono..." aria-label="Buscar cliente" oninput="renderTabla()"/>
+      </div>
+    </div>
+
+    <div class="card crece">
+      <div class="table-wrapper lista-fija">
+        <table>
+          <thead>
+            <tr><th>Cliente</th><th>Teléfono</th><th>Domicilio</th><th>Reservaciones</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tabla-clientes"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div><!-- /app-frame -->
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-titulo">Nuevo Cliente</h3>
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+    </div>
+    <div id="alerta-dup" class="alert alert-warning" style="display:none;"></div>
+    <div id="alerta-err" class="alert alert-error" style="display:none;"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre completo *</label>
+        <input type="text" id="f-nombre" class="form-control" placeholder="Nombre del cliente"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Teléfono *</label>
+        <input type="tel" id="f-telefono" class="form-control" placeholder="10 dígitos" inputmode="numeric" maxlength="14" oninput="verificarDuplicado()"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Domicilio *</label>
+      <input type="text" id="f-domicilio" class="form-control" placeholder="Calle, número, colonia"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCliente()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal historial -->
+<div class="modal-overlay" id="modal-historial">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h3 id="historial-titulo">Historial</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-historial').classList.remove('active')">✕</button>
+    </div>
+    <div id="historial-contenido"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('modal-historial').classList.remove('active')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  renderNavbar('clientes');
+  let editandoId = null;
+
+  function iniciales(nombre) {
+    return nombre.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase();
+  }
+
+  function renderTabla() {
+    const clientes = getData('clientes');
+    const reservaciones = getData('reservaciones');
+    const filtro = document.getElementById('filtro-buscar').value.toLowerCase();
+
+    const filtrados = clientes.filter(c =>
+      c.nombre.toLowerCase().includes(filtro) || c.telefono.includes(filtro)
+    );
+
+    document.getElementById('tabla-clientes').innerHTML = filtrados.map(c => {
+      const resCount = reservaciones.filter(r => r.clienteId === c.id).length;
+      return `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="cliente-avatar">${iniciales(c.nombre)}</div>
+              <strong>${c.nombre}</strong>
+            </div>
+          </td>
+          <td>${c.telefono}</td>
+          <td>${c.domicilio || '—'}</td>
+          <td><span class="badge badge-confirmada">${resCount} evento${resCount!==1?'s':''}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-outline" onclick="verHistorial(${c.id})">${icono('historial')} Historial</button>
+              <button class="btn btn-sm btn-outline btn-ico" title="Modificar" aria-label="Modificar" onclick="editarCliente(${c.id})">${icono('editar')}</button>
+              <button class="btn btn-sm btn-danger btn-ico" title="Eliminar" aria-label="Eliminar" onclick="eliminarCliente(${c.id})">${icono('eliminar')}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:24px;">Sin clientes registrados</td></tr>';
+  }
+
+  function abrirModal() {
+    editandoId = null;
+    document.getElementById('modal-titulo').textContent = 'Nuevo Cliente';
+    ['f-nombre','f-telefono','f-domicilio'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('alerta-dup').style.display = 'none';
+    document.getElementById('alerta-err').style.display = 'none';
+    document.getElementById('modal-cliente').classList.add('active');
+  }
+
+  function cerrarModal() { document.getElementById('modal-cliente').classList.remove('active'); }
+
+  function verificarDuplicado() {
+    const dig = t => String(t || '').replace(/\D/g, '');
+    const tel = dig(document.getElementById('f-telefono').value);
+    const clientes = getData('clientes');
+    const dup = tel.length === 10 && clientes.find(c => dig(c.telefono) === tel && c.id !== editandoId);
+    const alerta = document.getElementById('alerta-dup');
+    if (dup) {
+      alerta.textContent = `⚠ Este teléfono ya pertenece a: ${dup.nombre}`;
+      alerta.style.display = 'flex';
+    } else {
+      alerta.style.display = 'none';
+    }
+  }
+
+  function guardarCliente() {
+    const nombre   = document.getElementById('f-nombre').value.trim();
+    const telefono = document.getElementById('f-telefono').value.trim();
+    const domicilio= document.getElementById('f-domicilio').value.trim();
+    const alerta   = document.getElementById('alerta-err');
+
+    const error = msg => { alerta.textContent = '⚠ ' + msg; alerta.style.display = 'flex'; };
+    if (!nombre || !telefono || !domicilio) return error('Nombre, teléfono y domicilio son obligatorios.');
+    const tel = normalizarTelefono(telefono);
+    if (!tel) return error('El teléfono debe tener 10 dígitos.');
+    if (domicilio.length < 5) return error('Escribe el domicilio completo (calle y número).');
+
+    let clientes = getData('clientes');
+    const dig = t => String(t || '').replace(/\D/g, '');
+    const dup = clientes.find(c => dig(c.telefono) === dig(tel) && c.id !== editandoId);
+    if (dup) {
+      alerta.textContent = '⚠ Este teléfono ya está registrado.';
+      alerta.style.display = 'flex'; return;
+    }
+
+    if (editandoId) {
+      clientes = clientes.map(c => c.id === editandoId ? { ...c, nombre, telefono: tel, domicilio } : c);
+    } else {
+      clientes.push({ id: nextId(clientes), nombre, telefono: tel, domicilio });
+    }
+    saveData('clientes', clientes);
+    cerrarModal(); renderTabla();
+  }
+
+  function editarCliente(id) {
+    const c = getData('clientes').find(x => x.id === id);
+    if (!c) return;
+    editandoId = id;
+    document.getElementById('modal-titulo').textContent = 'Editar Cliente';
+    document.getElementById('f-nombre').value    = c.nombre;
+    document.getElementById('f-telefono').value  = c.telefono;
+    document.getElementById('f-domicilio').value = c.domicilio;
+    document.getElementById('alerta-dup').style.display = 'none';
+    document.getElementById('alerta-err').style.display = 'none';
+    document.getElementById('modal-cliente').classList.add('active');
+  }
+
+  function eliminarCliente(id) {
+    // No se puede borrar si tiene eventos de hoy en adelante (pendientes, confirmados o liquidados)
+    const activas = eventosActivosDe(id);
+    if (activas.length > 0) {
+      alert(`No se puede eliminar: tiene ${activas.length} evento${activas.length === 1 ? '' : 's'} próximo${activas.length === 1 ? '' : 's'} (${activas.map(r => r.folio).join(', ')}).`);
+      return;
+    }
+    if (!confirm('¿Estás segura de eliminar este cliente?')) return;
+    const clientes = getData('clientes').filter(c => c.id !== id);
+    saveData('clientes', clientes);
+    renderTabla();
+  }
+
+  function verHistorial(id) {
+    const c = getData('clientes').find(x => x.id === id);
+    const reservaciones = getData('reservaciones').filter(r => r.clienteId === id);
+    document.getElementById('historial-titulo').textContent = `Historial — ${c.nombre}`;
+    document.getElementById('historial-contenido').innerHTML = reservaciones.length ? `
+      <table>
+        <thead><tr><th>Folio</th><th>Tipo</th><th>Fecha</th><th>Mesas</th><th>Estado</th></tr></thead>
+        <tbody>
+          ${reservaciones.map(r => `
+            <tr>
+              <td>${r.folio}</td><td>${r.tipo}</td>
+              <td>${formatFecha(r.fecha)}</td>
+              <td>${mesasDe(r)}</td>
+              <td>${badgeEstado(r.estado)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    ` : '<p style="color:#aaa;font-size:14px;">Sin reservaciones registradas.</p>';
+    document.getElementById('modal-historial').classList.add('active');
+  }
+
+  renderTabla();
+</script>
+</body>
+</html>

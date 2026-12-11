@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SIRO — Reservaciones</title>
+<script src="../js/fondos.js"></script>
+<link rel="stylesheet" href="../css/styles.css"/>
+<style>
+  .campo-busca { position: relative; }
+  .campo-busca svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--tinta-3); pointer-events: none; }
+  .campo-busca .form-control { padding-left: 40px; }
+
+  .lbl-nota { font-weight: 600; color: var(--tinta); margin-left: 4px; }
+  .ayuda { font-size: 12.5px; color: var(--tinta-3); }
+  .mantel { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mantel label { margin: 0 !important; cursor: pointer; }
+  .mantel input { position: absolute; opacity: 0; pointer-events: none; }
+  .mantel span {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px 6px 7px; border-radius: 30px; font-size: 12.5px; color: var(--tinta-2);
+    background: var(--lienzo); border: 1.5px solid transparent; transition: border-color 0.15s, background 0.15s;
+  }
+  .mantel span:hover { border-color: var(--borde); }
+  .mantel i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); }
+  .mantel input:checked + span { background: #fff; border-color: var(--oscuro); color: var(--tinta); font-weight: 600; }
+  .mantel input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 1px; }
+
+  .servicios { display: flex; flex-direction: column; gap: 8px; }
+  .srv { background: var(--lienzo); border-radius: 14px; border: 1.5px solid transparent; transition: border-color 0.15s, background 0.15s; }
+  .srv.activo { background: #fff; border-color: var(--acento-2); }
+  body.tema-claro .form-group .srv-cab { display: flex; font-weight: 400; }
+  .srv-cab { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; margin: 0 !important; font-size: 13.5px !important; color: var(--tinta) !important; }
+  .srv-cab input { width: 17px; height: 17px; accent-color: var(--acento); flex-shrink: 0; }
+  .srv-nombre { flex: 1; font-weight: 600; }
+  .srv-precio { font-size: 12.5px; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+  .srv-piezas { padding: 2px 14px 12px 41px; display: none; }
+  .srv.activo .srv-piezas { display: block; }
+  .pz { display: grid; grid-template-columns: 20px 1fr 84px 80px; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .pz input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acento); }
+  .pz input[type=number] { padding: 6px 8px; font-size: 13px; text-align: right; background: var(--lienzo); }
+  .pz .sub { text-align: right; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .pz.apagada .pz-nombre, .pz.apagada .sub { opacity: 0.45; }
+  .pz-nombre small { color: var(--tinta-3); font-size: 11.5px; }
+  .pz-grupo { font-size: 11.5px; font-weight: 600; color: var(--tinta-3); text-transform: uppercase; letter-spacing: 0.5px; margin: 8px 0 2px; }
+  .pz-grupo ~ .pz.en-grupo { padding-left: 10px; }
+  .pz-cab { font-size: 11px; color: var(--tinta-3); padding-bottom: 2px; }
+  .servicios-total { display: flex; justify-content: space-between; font-size: 13.5px; margin-top: 10px; padding: 0 4px; color: var(--tinta-2); }
+  .servicios-total strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
+  .servicios-total:empty { display: none; }
+  @media (max-width: 520px) {
+    .srv-piezas { padding-left: 14px; }
+    .pz { grid-template-columns: 20px 1fr 70px 70px; }
+  }
+
+  [hidden] { display: none !important; }
+  .sub-titulo { display: flex; align-items: center; font-size: 16px; font-weight: 700; color: var(--tinta); margin-bottom: 8px; }
+  .sub-seccion + .sub-seccion { border-top: 1px solid var(--borde); margin-top: 16px; padding-top: 18px; }
+  @media (min-width: 769px) and (min-height: 620px) {
+    .lista-reservaciones .sub-seccion { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .lista-reservaciones .sub-titulo { flex: none; }
+    .lista-reservaciones .lista-fija { flex: 1 1 0; height: auto !important; min-height: 0; }
+  }
+  .cliente-fijo {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--lienzo); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px;
+  }
+  .cli-avatar {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    background: var(--acento-suave); color: var(--acento);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+  }
+  .cli-info { flex: 1; min-width: 0; }
+  .cli-info strong { display: block; font-size: 15px; color: var(--tinta); }
+  .cli-info span { display: block; font-size: 12.5px; color: var(--tinta-3); margin-top: 1px; }
+  .cli-etq { font-size: 11px; color: var(--tinta-3); }
+  .cli-cambiar { border: none; background: #fff; color: var(--tinta-2); cursor: pointer; font-family: var(--font); font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 10px; }
+  .cli-cambiar:hover { color: var(--tinta); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .det-sec { margin-bottom: 18px; }
+  .det-sec h4 { font-size: 12px; font-weight: 600; color: var(--tinta-3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+  .det-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .det-dato { background: var(--lienzo); border-radius: 14px; padding: 10px 12px; }
+  .det-dato small { display: block; font-size: 11.5px; color: var(--tinta-3); }
+  .det-dato b { display: block; font-size: 14px; color: var(--tinta); margin-top: 2px; }
+  .det-mantel { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tinta); }
+  .det-mantel i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); }
+  .det-lista { list-style: none; border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+  .det-lista > li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .det-lista > li + li { border-top: 1px solid var(--borde); }
+  .det-lista .monto-d { font-variant-numeric: tabular-nums; color: var(--tinta); font-weight: 600; white-space: nowrap; }
+  .det-piezas { width: 100%; margin-top: 6px; font-size: 12.5px; }
+  .det-piezas td { padding: 3px 0 !important; color: var(--tinta-2) !important; border: none; }
+  .det-piezas tr { border: none !important; }
+  .det-piezas tr:hover { background: none !important; }
+  .det-piezas td:nth-child(2), .det-piezas td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+  .det-piezas .grp td { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--tinta-3) !important; padding-top: 6px !important; }
+  .det-totales { background: var(--lienzo); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; }
+  .det-totales div { display: flex; justify-content: space-between; padding: 3px 0; color: var(--tinta-2); }
+  .det-totales div b { color: var(--tinta); font-variant-numeric: tabular-nums; }
+  .det-totales .fin { border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 8px; font-size: 15px; }
+  .det-totales .fin span, .det-totales .fin b { color: var(--tinta); font-weight: 700; }
+  .det-nota { font-size: 12px; color: var(--tinta-3); margin-top: 6px; }
+  @media (max-width: 560px) { .det-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body class="tema-claro">
+<div class="app-frame">
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <main class="main-content llena">
+
+    <div class="page-header">
+      <div class="page-titulo"><h1>Reservaciones</h1><p>Gestión de reservaciones del salón.</p></div>
+      <div class="page-acciones"><button class="btn btn-primary" onclick="abrirModal()">+ Nueva reservación</button></div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card" style="margin-bottom:20px;padding:14px 18px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <div class="campo-busca" style="flex:1;min-width:180px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input type="text" id="filtro-cliente" class="form-control" placeholder="Buscar cliente..." aria-label="Buscar cliente" oninput="renderTabla()"/>
+        </div>
+        <select id="filtro-estado" class="form-control" style="width:auto;min-width:170px;" aria-label="Estado" onchange="renderTabla()">
+          <option value="">Todos los estados</option>
+          <option>Pendiente</option>
+          <option>Confirmada</option>
+          <option>Cancelada</option>
+          <option>Liquidada</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- Lista de reservaciones: próximos y pasados en un solo contenedor -->
+    <div class="card crece lista-reservaciones">
+      <section class="sub-seccion">
+        <div class="sub-titulo">Próximos eventos <span class="conteo" id="conteo-proximos"></span></div>
+        <div class="table-wrapper lista-fija">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th><th>Cliente</th><th>Fecha</th>
+                <th>Tipo</th><th>Mesas</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-proximos"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="sub-seccion">
+        <div class="sub-titulo">Eventos pasados <span class="conteo" id="conteo-pasados"></span></div>
+        <div class="table-wrapper lista-fija">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th><th>Cliente</th><th>Fecha</th>
+                <th>Tipo</th><th>Mesas</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-pasados"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  </main>
+</div>
+</div><!-- /app-frame -->
+
+<!-- Modal Nueva/Editar Reservación -->
+<div class="modal-overlay" id="modal-reservacion">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header">
+      <h3 id="modal-titulo">Nueva Reservación</h3>
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+    </div>
+    <div id="alerta-modal" class="alert alert-error" style="display:none;"></div>
+
+    <!-- Al modificar: solo se muestra el cliente, sin poder cambiarlo -->
+    <div class="cliente-fijo" id="cliente-fijo" hidden></div>
+
+    <div id="bloque-cliente">
+    <div class="form-group">
+      <label for="buscar-tel">Buscar cliente por teléfono</label>
+      <div class="campo-busca">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input type="text" id="buscar-tel" class="form-control" placeholder="443-000-0000" oninput="buscarCliente()"/>
+      </div>
+    </div>
+    <!-- Cliente que ya existe: sus datos no se modifican desde aquí -->
+    <div class="cliente-fijo" id="cliente-encontrado" hidden></div>
+
+    <div id="campos-cliente">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre del cliente *</label>
+        <input type="text" id="f-cliente-nombre" class="form-control" placeholder="Nombre completo"/>
+      </div>
+      <div class="form-group">
+        <label>Teléfono *</label>
+        <input type="tel" id="f-cliente-tel" class="form-control" placeholder="10 dígitos" inputmode="numeric" maxlength="14" onchange="revisarTelefonoNuevo()"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Domicilio *</label>
+      <input type="text" id="f-cliente-dom" class="form-control" placeholder="Calle y número"/>
+    </div>
+    </div><!-- /campos-cliente -->
+    </div><!-- /bloque-cliente -->
+
+    <hr style="border:none;border-top:1px solid var(--borde);margin:6px 0 18px;"/>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Fecha del evento *</label>
+        <input type="date" id="f-fecha" class="form-control" onchange="verificarFecha()"/>
+      </div>
+      <div class="form-group">
+        <label>Tipo de evento *</label>
+        <select id="f-tipo" class="form-control">
+          <option value="">Selecciona...</option>
+          <option>Boda</option><option>XV Años</option><option>Bautizo</option>
+          <option>Graduación</option><option>Cumpleaños</option><option>Reunión</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Hora inicio *</label>
+        <input type="time" id="f-hora-inicio" class="form-control"/>
+      </div>
+      <div class="form-group">
+        <label>Hora fin *</label>
+        <input type="time" id="f-hora-fin" class="form-control"/>
+      </div>
+      <div class="form-group">
+        <label>Mesas *</label>
+        <input type="number" id="f-mesas" class="form-control" min="1" placeholder="0" oninput="sincronizarCantidades(); ayudaMesas()"/>
+      </div>
+    </div>
+    <p class="ayuda" id="mesas-ayuda" style="margin:-8px 0 14px;"></p>
+    <div id="disponibilidad-msg" style="display:none;"></div>
+
+    <hr style="border:none;border-top:1px solid var(--borde);margin:6px 0 18px;"/>
+
+    <div class="form-group">
+      <label>Color de mantelería <span class="lbl-nota" id="mantel-elegido"></span></label>
+      <div class="mantel" id="f-mantel" role="radiogroup" aria-label="Color de mantelería"></div>
+      <p class="ayuda" id="mantel-vacio" style="display:none;">No hay colores. Agrégalos en Configuración.</p>
+    </div>
+
+    <div class="form-group">
+      <label>Servicios adicionales</label>
+      <div class="servicios" id="f-servicios"></div>
+      <div class="servicios-total" id="servicios-total"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarReservacion()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle -->
+<div class="modal-overlay" id="modal-detalle" onclick="if(event.target===this)cerrarDetalle()">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 id="det-titulo">Reservación</h3>
+      <button class="modal-close" onclick="cerrarDetalle()" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="det-cuerpo"></div>
+    <div class="modal-footer" id="det-pie"></div>
+  </div>
+</div>
+
+<!-- Modal Cancelar -->
+<div class="modal-overlay" id="modal-cancelar">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h3>Cancelar Reservación</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-cancelar').classList.remove('active')">✕</button>
+    </div>
+    <p style="margin-bottom:14px;font-size:14px;">Esta acción cambiará el estado a <strong>Cancelada</strong> y liberará la fecha.</p>
+    <div id="cancelar-contrato-aviso" class="alert alert-warning" style="display:none;"></div>
+    <div class="form-group">
+      <label>Motivo de cancelación *</label>
+      <select id="motivo-cancelacion" class="form-control">
+        <option value="">Selecciona motivo...</option>
+        <option>Solicitud del cliente</option>
+        <option>Incumplimiento de pago</option>
+        <option>Cambio de fecha</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div id="alerta-cancelar" class="alert alert-error" style="display:none;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('modal-cancelar').classList.remove('active')">Volver</button>
+      <button class="btn btn-danger" onclick="confirmarCancelacion()">Confirmar cancelación</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  renderNavbar('reservaciones');
+
+  let editandoId = null;
+  let cancelandoId = null;
+  let clienteSeleccionadoId = null;
+
+  function renderTabla() {
+    const reservaciones = getData('reservaciones');
+    const filtroCliente = document.getElementById('filtro-cliente').value.toLowerCase();
+    const filtroEstado  = document.getElementById('filtro-estado').value;
+
+    const filtradas = reservaciones.filter(r => {
+      const okCliente = r.cliente.toLowerCase().includes(filtroCliente);
+      const okEstado  = !filtroEstado || r.estado === filtroEstado;
+      return okCliente && okEstado;
+    });
+    // Próximos: el más cercano primero · Pasados: el más reciente primero
+    const proximos = filtradas.filter(r => !yaPaso(r)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const pasados  = filtradas.filter(r => yaPaso(r)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+    const fila = r => {
+      const puedeEditar   = r.estado !== 'Cancelada' && !yaPaso(r);
+      const puedeCancelar = r.estado !== 'Cancelada';
+      return `
+        <tr>
+          <td><strong>${r.folio}</strong></td>
+          <td>${escH(r.cliente)}</td>
+          <td>${formatFecha(r.fecha)}</td>
+          <td>${escH(r.tipo)}</td>
+          <td>${mesasDe(r)}</td>
+          <td>${badgeEstado(r.estado)}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-outline btn-ico" title="Ver detalles" aria-label="Ver detalles" onclick="verDetalle(${r.id})">${icono('ver')}</button>
+              ${puedeEditar ? `<button class="btn btn-sm btn-outline btn-ico" title="Modificar" aria-label="Modificar" onclick="editarReservacion(${r.id})">${icono('editar')}</button>` : ''}
+              ${puedeCancelar ? `<button class="btn btn-sm btn-danger btn-ico" title="Cancelar" aria-label="Cancelar" onclick="abrirCancelar(${r.id})">${icono('cerrar')}</button>` : ''}
+            </div>
+          </td>
+        </tr>`;
+    };
+    const vacio = txt => `<tr><td colspan="7" style="text-align:center;color:#aaa;padding:24px;">${txt}</td></tr>`;
+    document.getElementById('tabla-proximos').innerHTML = proximos.map(fila).join('') || vacio('Sin eventos próximos');
+    document.getElementById('tabla-pasados').innerHTML  = pasados.map(fila).join('')  || vacio('Sin eventos pasados');
+    document.getElementById('conteo-proximos').textContent = proximos.length;
+    document.getElementById('conteo-pasados').textContent  = pasados.length;
+  }
+
+
+
+  function abrirModal() {
+    editandoId = null; clienteSeleccionadoId = null;
+    document.getElementById('modal-titulo').textContent = 'Nueva Reservación';
+    limpiarFormulario();
+    document.getElementById('bloque-cliente').hidden = false;
+    document.getElementById('cliente-fijo').hidden = true;
+    document.getElementById('cliente-encontrado').hidden = true;
+    document.getElementById('campos-cliente').hidden = false;
+    document.getElementById('modal-reservacion').classList.add('active');
+    document.querySelector('#modal-reservacion .modal').scrollTop = 0;
+  }
+
+  function cerrarModal() {
+    document.getElementById('modal-reservacion').classList.remove('active');
+  }
+
+  // ── Mesas ──
+  function mesasForm() { return parseInt(document.getElementById('f-mesas').value) || 0; }
+  // Lugares = mesas × personas por mesa (se usa para sugerir la loza)
+  function lugaresForm() { return mesasForm() * configContrato().personasPorMesa; }
+  function ayudaMesas() {
+    const conf = configContrato(), m = mesasForm();
+    document.getElementById('mesas-ayuda').textContent =
+      `${formatMoney(conf.costoPorMesa)} por mesa` + (m ? ` · ${m} mesas = ${formatMoney(m * conf.costoPorMesa)} · ${m * conf.personasPorMesa} lugares` : '');
+  }
+
+  // ── Horario por defecto ──
+  const HORA_INICIO_DEFECTO = '07:00';   // 7:00 a.m.
+  const HORA_FIN_DEFECTO    = '23:00';   // 11:00 p.m.
+
+  function escH(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ── Color de mantelería ──
+  function pintarMantel(idSeleccionado) {
+    const colores = getData('colores');
+    document.getElementById('mantel-vacio').style.display = colores.length ? 'none' : 'block';
+    document.getElementById('f-mantel').innerHTML = colores.map(c => `
+      <label><input type="radio" name="f-mantel" value="${c.id}" ${c.id === idSeleccionado ? 'checked' : ''} onchange="mostrarMantel()"/>
+        <span><i style="background:${escH(c.hex)}"></i>${escH(c.nombre)}</span></label>`).join('');
+    mostrarMantel();
+  }
+  function mostrarMantel() {
+    const m = leerMantel();
+    document.getElementById('mantel-elegido').textContent = m ? `· ${m.nombre}` : '';
+  }
+  function leerMantel() {
+    const sel = document.querySelector('input[name="f-mantel"]:checked');
+    if (!sel) return null;
+    const c = getData('colores').find(x => x.id === Number(sel.value));
+    return c ? { id: c.id, nombre: c.nombre, hex: c.hex } : null;
+  }
+
+  // ── Servicios adicionales ──
+  // guardados: lo que trae la reservación (para editar) → [{id, nombre, costo} | {id, nombre, piezas:[...]}]
+  function pintarServicios(guardados) {
+    const catalogo = getData('servicios');
+    const personas = lugaresForm();
+    document.getElementById('f-servicios').innerHTML = catalogo.map(s => {
+      const g = guardados.find(x => x.id === s.id);
+      if (s.tipo !== 'piezas') {
+        return `<div class="srv ${g ? 'activo' : ''}" data-id="${s.id}" data-tipo="fijo">
+          <label class="srv-cab"><input type="checkbox" ${g ? 'checked' : ''} onchange="alternarServicio(this)"/>
+            <span class="srv-nombre">${escH(s.nombre)}</span><span class="srv-precio">${formatMoney(g ? g.costo : s.costo)}</span></label>
+        </div>`;
+      }
+      // Servicio por piezas (Loza): primero las piezas sueltas, luego cada grupo (Cubiertos)
+      const piezas = s.piezas || [];
+      const fila = p => {
+        const gp = g && g.piezas.find(x => x.nombre === p.nombre);
+        const cant = gp ? gp.cantidad : personas;
+        const activa = g ? !!gp : false;   // por defecto sin marcar
+        return `<div class="pz ${activa ? '' : 'apagada'} ${p.grupo ? 'en-grupo' : ''}" data-nombre="${escH(p.nombre)}" data-grupo="${escH(p.grupo || '')}" data-costo="${gp ? gp.costo : p.costo}">
+          <input type="checkbox" ${activa ? 'checked' : ''} aria-label="${escH(p.nombre)}" onchange="marcarPieza(this)"/>
+          <span class="pz-nombre">${escH(p.nombre)} <small>${formatMoney(gp ? gp.costo : p.costo)} c/u</small></span>
+          <input type="number" class="form-control" min="0" value="${cant || ''}" placeholder="0" aria-label="Cantidad de ${escH(p.nombre)}"
+            ${gp ? 'data-editada="1"' : ''} oninput="this.dataset.editada='1'; recalcularServicios()"/>
+          <span class="sub"></span>
+        </div>`;
+      };
+      const sueltas = piezas.filter(p => !p.grupo);
+      const grupos = [...new Set(piezas.filter(p => p.grupo).map(p => p.grupo))];
+      return `<div class="srv ${g ? 'activo' : ''}" data-id="${s.id}" data-tipo="piezas">
+        <label class="srv-cab"><input type="checkbox" ${g ? 'checked' : ''} onchange="alternarServicio(this)"/>
+          <span class="srv-nombre">${escH(s.nombre)}</span><span class="srv-precio" data-total></span></label>
+        <div class="srv-piezas">
+          <div class="pz pz-cab"><span></span><span>Pieza</span><span style="text-align:right">Cantidad</span><span style="text-align:right">Subtotal</span></div>
+          ${sueltas.map(fila).join('')}
+          ${grupos.map(gr => `<div class="pz-grupo">${escH(gr)}</div>${piezas.filter(p => p.grupo === gr).map(fila).join('')}`).join('')}
+        </div>
+      </div>`;
+    }).join('') || '<p class="ayuda">No hay servicios. Agrégalos en Configuración.</p>';
+    recalcularServicios();
+  }
+
+  // Al marcar una pieza sin cantidad, se sugiere el número de lugares (mesas × personas por mesa)
+  function marcarPieza(chk) {
+    const fila = chk.parentElement;
+    fila.classList.toggle('apagada', !chk.checked);
+    const cant = fila.querySelector('input[type=number]');
+    if (chk.checked && !(parseInt(cant.value) > 0) && lugaresForm()) cant.value = lugaresForm();
+    recalcularServicios();
+  }
+
+  function alternarServicio(chk) {
+    chk.closest('.srv').classList.toggle('activo', chk.checked);
+    recalcularServicios();
+  }
+
+  // Si cambian las mesas, las piezas que no se han editado a mano siguen los lugares (mesas × personas por mesa)
+  function sincronizarCantidades() {
+    const personas = lugaresForm();
+    document.querySelectorAll('.pz input[type=number]:not([data-editada])').forEach(i => i.value = personas || '');
+    recalcularServicios();
+  }
+
+  function recalcularServicios() {
+    let total = 0;
+    document.querySelectorAll('#f-servicios .srv').forEach(srv => {
+      const activo = srv.querySelector('.srv-cab input').checked;
+      if (srv.dataset.tipo === 'piezas') {
+        let sub = 0;
+        srv.querySelectorAll('.pz[data-nombre]').forEach(pz => {
+          const on = pz.querySelector('input[type=checkbox]').checked;
+          const v = on ? (parseInt(pz.querySelector('input[type=number]').value) || 0) * Number(pz.dataset.costo) : 0;
+          pz.querySelector('.sub').textContent = on ? formatMoney(v) : '—';
+          sub += v;
+        });
+        srv.querySelector('[data-total]').textContent = activo ? formatMoney(sub) : 'Por pieza';
+        if (activo) total += sub;
+      } else if (activo) {
+        total += parseFloat(srv.querySelector('.srv-precio').textContent.replace(/[^\d.]/g, '')) || 0;
+      }
+    });
+    const n = document.querySelectorAll('#f-servicios .srv-cab input:checked').length;
+    document.getElementById('servicios-total').innerHTML = n
+      ? `<span>${n} servicio${n === 1 ? '' : 's'} adicional${n === 1 ? '' : 'es'}</span><strong>${formatMoney(total)}</strong>` : '';
+  }
+
+  function leerServicios() {
+    const catalogo = getData('servicios');
+    return [...document.querySelectorAll('#f-servicios .srv')].filter(srv => srv.querySelector('.srv-cab input').checked).map(srv => {
+      const s = catalogo.find(x => x.id === Number(srv.dataset.id));
+      if (srv.dataset.tipo !== 'piezas') {
+        return { id: s.id, nombre: s.nombre, costo: parseFloat(srv.querySelector('.srv-precio').textContent.replace(/[^\d.]/g, '')) || 0 };
+      }
+      const piezas = [...srv.querySelectorAll('.pz[data-nombre]')]
+        .filter(pz => pz.querySelector('input[type=checkbox]').checked)
+        .map(pz => ({ nombre: pz.dataset.nombre, grupo: pz.dataset.grupo, cantidad: parseInt(pz.querySelector('input[type=number]').value) || 0, costo: Number(pz.dataset.costo) }))
+        .filter(p => p.cantidad > 0);
+      return { id: s.id, nombre: s.nombre, piezas };
+    }).filter(sv => !sv.piezas || sv.piezas.length);
+  }
+
+  function limpiarFormulario() {
+    ['buscar-tel','f-cliente-nombre','f-cliente-tel','f-cliente-dom',
+     'f-fecha','f-hora-inicio','f-hora-fin','f-mesas'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('f-tipo').value = '';
+    document.getElementById('f-mesas').value = '';
+    ayudaMesas();
+    document.getElementById('f-fecha').min = hoyISO();
+    document.getElementById('f-hora-inicio').value = HORA_INICIO_DEFECTO;
+    document.getElementById('f-hora-fin').value    = HORA_FIN_DEFECTO;
+    pintarMantel(null);
+    pintarServicios([]);
+    document.getElementById('cliente-encontrado').hidden = true;
+    document.getElementById('disponibilidad-msg').style.display = 'none';
+    document.getElementById('alerta-modal').style.display = 'none';
+  }
+
+  const soloDigitos = t => String(t || '').replace(/\D/g, '');
+
+  // Cliente existente: se muestra su tarjeta y se ocultan los campos (no se pueden modificar)
+  function seleccionarCliente(c) {
+    clienteSeleccionadoId = c.id;
+    const div = document.getElementById('cliente-encontrado');
+    div.innerHTML = tarjetaCliente({ cliente: c.nombre }, c) +
+      `<button type="button" class="cli-cambiar" onclick="quitarCliente()">Cambiar</button>`;
+    div.hidden = false;
+    document.getElementById('campos-cliente').hidden = true;
+  }
+  function quitarCliente() {
+    clienteSeleccionadoId = null;
+    document.getElementById('cliente-encontrado').hidden = true;
+    document.getElementById('campos-cliente').hidden = false;
+    ['buscar-tel','f-cliente-nombre','f-cliente-tel','f-cliente-dom'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('buscar-tel').focus();
+  }
+  function buscarCliente() {
+    const tel = soloDigitos(document.getElementById('buscar-tel').value);
+    const c = tel.length >= 7 && getData('clientes').find(x => soloDigitos(x.telefono).includes(tel));
+    if (c) seleccionarCliente(c);
+    else if (clienteSeleccionadoId) {
+      clienteSeleccionadoId = null;
+      document.getElementById('cliente-encontrado').hidden = true;
+      document.getElementById('campos-cliente').hidden = false;
+    }
+  }
+  // Si escriben a mano el teléfono de alguien que ya es cliente, se usa ese cliente
+  function revisarTelefonoNuevo() {
+    const tel = soloDigitos(document.getElementById('f-cliente-tel').value).slice(-10);
+    if (tel.length < 10) return;
+    const c = getData('clientes').find(x => soloDigitos(x.telefono).slice(-10) === tel);
+    if (c) { seleccionarCliente(c); avisar(`${c.nombre} ya es cliente; se usarán sus datos registrados.`); }
+  }
+
+  function verificarFecha() {
+    const fecha = document.getElementById('f-fecha').value;
+    if (!fecha) return;
+    if (fecha < hoyISO()) {
+      const div = document.getElementById('disponibilidad-msg');
+      div.style.display = 'flex'; div.className = 'alert alert-error';
+      div.textContent = '✗ Esa fecha ya pasó. Elige una fecha de hoy en adelante.';
+      return;
+    }
+    const reservaciones = getData('reservaciones');
+    const ocupada = reservaciones.find(r => r.fecha === fecha && r.estado !== 'Cancelada' && r.id !== editandoId);
+    const div = document.getElementById('disponibilidad-msg');
+    div.style.display = 'flex';
+    if (ocupada) {
+      div.className = 'alert alert-error';
+      div.textContent = `✗ Fecha no disponible — ocupada por: ${ocupada.cliente} (${ocupada.tipo})`;
+    } else {
+      div.className = 'alert alert-success';
+      div.textContent = '✓ Fecha disponible';
+    }
+  }
+
+  function guardarReservacion() {
+    const nombre   = document.getElementById('f-cliente-nombre').value.trim();
+    const tel      = document.getElementById('f-cliente-tel').value.trim();
+    const dom      = document.getElementById('f-cliente-dom').value.trim();
+    const fecha    = document.getElementById('f-fecha').value;
+    const tipo     = document.getElementById('f-tipo').value;
+    const hi       = document.getElementById('f-hora-inicio').value;
+    const hf       = document.getElementById('f-hora-fin').value;
+    const mesas    = mesasForm();
+    const alerta   = document.getElementById('alerta-modal');
+    const mantel   = leerMantel();
+    const servicios= leerServicios();
+
+    const error = msg => { alerta.textContent = '⚠ ' + msg; alerta.style.display = 'flex'; };
+    const clienteNuevo = !editandoId && !clienteSeleccionadoId;
+    if ((clienteNuevo && (!nombre || !tel || !dom)) || !fecha || !tipo || !hi || !hf || !mesas) {
+      return error('Completa todos los campos obligatorios.');
+    }
+    if (clienteNuevo && !normalizarTelefono(tel)) return error('El teléfono debe tener 10 dígitos.');
+    if (clienteNuevo && dom.length < 5) return error('Escribe el domicilio completo (calle y número).');
+    if (fecha < hoyISO()) return error('No se pueden registrar reservaciones en fechas que ya pasaron.');
+    if (hf <= hi) return error('La hora de fin debe ser después de la hora de inicio.');
+
+    const reservaciones = getData('reservaciones');
+    const ocupada = reservaciones.find(r => r.fecha === fecha && r.estado !== 'Cancelada' && r.id !== editandoId);
+    if (ocupada) {
+      alerta.textContent = '⚠ La fecha seleccionada no está disponible.';
+      alerta.style.display = 'flex'; return;
+    }
+
+    if (editandoId) {
+      // Al modificar, el cliente no cambia: solo los datos del evento
+      const idx = reservaciones.findIndex(r => r.id === editandoId);
+      const { personas: _p, ...previa } = reservaciones[idx];
+      reservaciones[idx] = { ...previa, fecha, tipo, horaInicio: hi, horaFin: hf, mesas, mantel, servicios };
+      saveData('reservaciones', reservaciones);
+      // Si ya tiene contrato, el contrato toma los cambios
+      const contrato = contratoDeReservacion(editandoId);
+      if (contrato) {
+        const act = recalcularContrato(contrato.id, { marcarCambio: true });
+        avisar(act.antes !== act.total
+          ? `Contrato ${act.folio} actualizado: ${formatMoney(act.antes)} → ${formatMoney(act.total)}`
+          : `Contrato ${act.folio} actualizado`);
+      }
+      cerrarModal(); renderTabla();
+      return;
+    }
+
+    // Cliente: si ya existe se usa tal cual (sus datos no se modifican aquí)
+    const clientes = getData('clientes');
+    let clienteId = clienteSeleccionadoId;
+    let nombreCliente = nombre;
+    const existente = clientes.find(c => c.id === clienteId)
+      || clientes.find(c => soloDigitos(c.telefono).slice(-10) === soloDigitos(tel).slice(-10) && soloDigitos(tel).length >= 10);
+    if (existente) {
+      clienteId = existente.id; nombreCliente = existente.nombre;
+    } else {
+      clienteId = nextId(clientes);
+      clientes.push({ id: clienteId, nombre, telefono: normalizarTelefono(tel), domicilio: dom });
+      saveData('clientes', clientes);
+    }
+
+    {
+      reservaciones.push({
+        id: nextId(reservaciones),
+        folio: nextFolio(reservaciones, 'R'),
+        clienteId, cliente: nombreCliente, fecha, horaInicio: hi, horaFin: hf, tipo, mesas,
+        mantel, servicios,
+        estado: 'Pendiente'
+      });
+    }
+    saveData('reservaciones', reservaciones);
+    cerrarModal(); renderTabla();
+  }
+
+  function editarReservacion(id) {
+    const r = getData('reservaciones').find(x => x.id === id);
+    if (!r) return;
+    if (yaPaso(r)) { avisar('Este evento ya pasó; la reservación ya no se puede modificar.'); return; }
+    document.getElementById('f-fecha').min = hoyISO();
+    editandoId = id;
+    clienteSeleccionadoId = r.clienteId;
+    document.getElementById('modal-titulo').textContent = `Modificar reservación ${r.folio}`;
+    const c = getData('clientes').find(x => x.id === r.clienteId);
+    document.getElementById('bloque-cliente').hidden = true;
+    const fijo = document.getElementById('cliente-fijo');
+    fijo.hidden = false;
+    fijo.innerHTML = tarjetaCliente(r, c);
+    document.getElementById('f-fecha').value       = r.fecha;
+    document.getElementById('f-tipo').value        = r.tipo;
+    document.getElementById('f-hora-inicio').value = r.horaInicio;
+    document.getElementById('f-hora-fin').value    = r.horaFin;
+    document.getElementById('f-mesas').value      = mesasDe(r);
+    ayudaMesas();
+    pintarMantel(r.mantel ? r.mantel.id : null);
+    pintarServicios(r.servicios || []);
+    document.getElementById('alerta-modal').style.display = 'none';
+    document.getElementById('disponibilidad-msg').style.display = 'none';
+    document.getElementById('modal-reservacion').classList.add('active');
+    document.querySelector('#modal-reservacion .modal').scrollTop = 0;
+  }
+
+  function yaPaso(r) { return r.fecha < hoyISO(); }
+
+  function inicialesDe(nombre) {
+    return String(nombre || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+  }
+  function tarjetaCliente(r, c) {
+    const datos = [c && c.telefono, c && c.domicilio].filter(Boolean).map(escH).join(' · ');
+    return `<div class="cli-avatar">${inicialesDe(r.cliente)}</div>
+      <div class="cli-info"><span class="cli-etq">Cliente</span><strong>${escH(r.cliente)}</strong>${datos ? `<span>${datos}</span>` : ''}</div>`;
+  }
+
+  // ── Detalle de la reservación ──
+  function verDetalle(id) {
+    const r = getData('reservaciones').find(x => x.id === id);
+    if (!r) return;
+    const c = getData('clientes').find(x => x.id === r.clienteId);
+    const conf = configContrato();
+    const mesas = mesasDe(r);
+    const base = mesas * conf.costoPorMesa;
+    const extras = totalServicios(r);
+    const contrato = getData('contratos').find(x => x.reservacionId === r.id);
+    const pagado = contrato ? getData('pagos').filter(p => p.contratoId === contrato.id).reduce((s, p) => s + Number(p.monto), 0) : 0;
+    const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    const [y, m, d] = r.fecha.split('-').map(Number);
+    const f = new Date(y, m - 1, d);
+    const hora12 = h => { if (!h) return '—'; let [hh, mm] = h.split(':').map(Number); const ap = hh >= 12 ? 'p.m.' : 'a.m.'; hh = hh % 12 || 12; return `${hh}:${String(mm).padStart(2,'0')} ${ap}`; };
+
+    const servicios = (r.servicios || []).map(sv => {
+      if (!sv.piezas) return `<li><span>${escH(sv.nombre)}</span><span class="monto-d">${formatMoney(sv.costo)}</span></li>`;
+      const sueltas = sv.piezas.filter(p => !p.grupo);
+      const grupos = [...new Set(sv.piezas.filter(p => p.grupo).map(p => p.grupo))];
+      const fila = p => `<tr><td>${escH(p.nombre)}</td><td>${p.cantidad} × ${formatMoney(p.costo)}</td><td>${formatMoney(p.cantidad * p.costo)}</td></tr>`;
+      const sub = sv.piezas.reduce((t, p) => t + p.cantidad * p.costo, 0);
+      return `<li style="display:block;">
+        <div style="display:flex;justify-content:space-between;"><span>${escH(sv.nombre)}</span><span class="monto-d">${formatMoney(sub)}</span></div>
+        <table class="det-piezas"><tbody>
+          ${sueltas.map(fila).join('')}
+          ${grupos.map(g => `<tr class="grp"><td colspan="3">${escH(g)}</td></tr>${sv.piezas.filter(p => p.grupo === g).map(fila).join('')}`).join('')}
+        </tbody></table></li>`;
+    }).join('');
+
+    document.getElementById('det-titulo').innerHTML = `Reservación ${escH(r.folio)} &nbsp;${badgeEstado(r.estado)}`;
+    document.getElementById('det-cuerpo').innerHTML = `
+      <div class="cliente-fijo">${tarjetaCliente(r, c)}</div>
+
+      ${yaPaso(r) && r.estado !== 'Cancelada' ? `<div class="alert alert-warning">Este evento ya pasó.</div>` : ''}
+      ${r.estado === 'Cancelada' && r.motivoCancelacion ? `<div class="alert alert-error">Cancelada: ${escH(r.motivoCancelacion)}</div>` : ''}
+
+      <div class="det-sec">
+        <h4>Evento</h4>
+        <div class="det-grid">
+          <div class="det-dato"><small>Fecha</small><b>${DIAS[f.getDay()]} ${d} de ${MESES[m - 1]} ${y}</b></div>
+          <div class="det-dato"><small>Horario</small><b>${hora12(r.horaInicio)} – ${hora12(r.horaFin)}</b></div>
+          <div class="det-dato"><small>Tipo</small><b>${escH(r.tipo)}</b></div>
+          <div class="det-dato"><small>Mesas</small><b>${mesas}</b></div>
+        </div>
+      </div>
+
+      <div class="det-sec">
+        <h4>Mantelería</h4>
+        ${r.mantel ? `<span class="det-mantel"><i style="background:${escH(r.mantel.hex)}"></i>${escH(r.mantel.nombre)}</span>`
+                   : '<span style="font-size:13.5px;color:var(--tinta-3);">Sin color definido</span>'}
+      </div>
+
+      <div class="det-sec">
+        <h4>Servicios adicionales</h4>
+        ${servicios ? `<ul class="det-lista">${servicios}</ul>` : '<span style="font-size:13.5px;color:var(--tinta-3);">Sin servicios adicionales</span>'}
+      </div>
+
+      <div class="det-sec" style="margin-bottom:0;">
+        <h4>${contrato ? `Contrato ${escH(contrato.folio)}` : 'Costo estimado'}</h4>
+        <div class="det-totales">
+          ${contrato ? `
+            <div><span>Total del contrato</span><b>${formatMoney(contrato.total)}</b></div>
+            <div><span>Pagado</span><b style="color:var(--positivo);">${formatMoney(pagado)}</b></div>
+            <div class="fin"><span>Saldo pendiente</span><b style="color:${contrato.saldoPendiente > 0 ? 'var(--negativo)' : 'var(--positivo)'};">${formatMoney(contrato.saldoPendiente)}</b></div>
+          ` : `
+            <div><span>${mesas} mesas × ${formatMoney(conf.costoPorMesa)}</span><b>${formatMoney(base)}</b></div>
+            <div><span>Servicios adicionales</span><b>${formatMoney(extras)}</b></div>
+            <div class="fin"><span>Total estimado</span><b>${formatMoney(base + extras)}</b></div>
+          `}
+        </div>
+        ${contrato ? '' : '<p class="det-nota">Aún no tiene contrato. Se genera en Contratos y pagos.</p>'}
+      </div>`;
+
+    document.getElementById('det-pie').innerHTML = `
+      ${contrato ? `<a href="contrato.html?id=${contrato.id}" class="btn btn-outline">${icono('imprimir')} Imprimir contrato</a>` : ''}
+      <a href="pagos.html?reservacion=${r.id}" class="btn btn-outline">${icono('pagos')} ${contrato ? 'Ver pagos' : 'Generar contrato'}</a>
+      ${r.estado !== 'Cancelada' && !yaPaso(r) ? `<button class="btn btn-primary" onclick="cerrarDetalle(); editarReservacion(${r.id})">${icono('editar')} Modificar</button>` : ''}`;
+    document.getElementById('modal-detalle').classList.add('active');
+    document.querySelector('#modal-detalle .modal').scrollTop = 0;
+  }
+  function cerrarDetalle() { document.getElementById('modal-detalle').classList.remove('active'); }
+
+  function abrirCancelar(id) {
+    const reservaciones = getData('reservaciones');
+    const r = reservaciones.find(x => x.id === id);
+    if (!r) return;
+    // Verificar permisos si tiene pagos
+    const contratos = getData('contratos');
+    const pagos = getData('pagos');
+    const contrato = contratos.find(c => c.reservacionId === id);
+    if (contrato) {
+      const tienePagos = pagos.some(p => p.contratoId === contrato.id);
+      if (tienePagos && !esDuena()) {
+        alert('Solo la Dueña puede cancelar reservaciones con pagos registrados.');
+        return;
+      }
+    }
+    cancelandoId = id;
+    const aviso = document.getElementById('cancelar-contrato-aviso');
+    if (contrato && contrato.estado !== 'Cancelado') {
+      const pagado = pagos.filter(p => p.contratoId === contrato.id).reduce((t, p) => t + Number(p.monto), 0);
+      aviso.innerHTML = `También se cancelará el contrato <strong>${contrato.folio}</strong>.` +
+        (pagado ? ` Los pagos ya registrados (${formatMoney(pagado)}) se conservan en el historial.` : '');
+      aviso.style.display = 'block';
+    } else aviso.style.display = 'none';
+    document.getElementById('motivo-cancelacion').value = '';
+    document.getElementById('alerta-cancelar').style.display = 'none';
+    document.getElementById('modal-cancelar').classList.add('active');
+  }
+
+  function confirmarCancelacion() {
+    const motivo = document.getElementById('motivo-cancelacion').value;
+    const alerta = document.getElementById('alerta-cancelar');
+    if (!motivo) {
+      alerta.textContent = '⚠ Selecciona un motivo de cancelación.';
+      alerta.style.display = 'flex'; return;
+    }
+    const reservaciones = getData('reservaciones');
+    const idx = reservaciones.findIndex(r => r.id === cancelandoId);
+    reservaciones[idx].estado = 'Cancelada';
+    reservaciones[idx].motivoCancelacion = motivo;
+    saveData('reservaciones', reservaciones);
+    const contrato = cancelarContratoDe(cancelandoId, motivo);
+    document.getElementById('modal-cancelar').classList.remove('active');
+    renderTabla();
+    avisar(contrato ? `Reservación y contrato ${contrato.folio} cancelados` : 'Reservación cancelada');
+  }
+
+  renderTabla();
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('ver')) verDetalle(Number(params.get('ver')));
+  else if (params.get('nueva')) {
+    abrirModal();
+    const f = params.get('fecha');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f || '')) { document.getElementById('f-fecha').value = f; verificarFecha(); }
+  }
+  if (params.toString()) history.replaceState(null, '', location.pathname);
+</script>
+</body>
+</html>

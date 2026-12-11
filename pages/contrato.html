@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Contrato de arrendamiento</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #e4e7e1; }
+  body {
+    font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 10.5pt;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  /* ── Barra de herramientas (solo pantalla) ── */
+  .herramientas {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 12px 20px; background: #1b211d; color: #fff;
+    font-family: 'Poppins', 'Segoe UI', Arial, sans-serif; font-size: 13px;
+  }
+  .herramientas .txt { flex: 1; min-width: 220px; color: rgba(255,255,255,0.75); }
+  .herramientas strong { color: #fff; }
+  .herramientas button, .herramientas a {
+    border: none; cursor: pointer; border-radius: 10px; padding: 9px 16px;
+    font: inherit; font-weight: 600; text-decoration: none;
+  }
+  .btn-imprimir { background: #8fd14f; color: #0a1a0d; }
+  .btn-volver { background: rgba(255,255,255,0.12); color: #fff; }
+  .aviso { background: #fdf3dc; color: #8a6210; padding: 10px 20px; font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }
+
+  /* ── Hojas A4 ── */
+  .hojas { padding: 24px 0 40px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .hoja {
+    position: relative; width: 210mm; height: 297mm; background: #fff; overflow: hidden;
+    padding: 16mm 19mm 0 19mm; box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+  }
+  .num-pag { position: absolute; top: 9mm; right: 12mm; font-size: 9pt; }
+
+  /* Encabezado */
+  .encabezado { display: flex; align-items: flex-end; justify-content: space-between; }
+  .titulo-doc .l1 { font-size: 15pt; letter-spacing: 0.3px; }
+  .titulo-doc .l2 { font-size: 19pt; font-weight: 700; letter-spacing: 0.2px; margin-top: 1mm; }
+  .logo { height: 15mm; }
+  .folio { font-size: 8.5pt; color: #555; text-align: right; margin-top: 1mm; }
+  .barra { position: relative; height: 4mm; margin: 2mm 0 7mm; }
+  .barra::before { content: ''; position: absolute; left: 0; bottom: 0; width: 42%; height: 3.2mm;
+    background: linear-gradient(90deg, #000 0%, #222 45%, #8a8a8a 100%); }
+  .barra::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.5mm; background: #111; }
+
+  h2 { font-size: 10.5pt; font-weight: 700; margin: 0 0 4.5mm; }
+  .campo { margin-bottom: 4.6mm; }
+  .campo .et { font-size: 10.5pt; }
+  .campo .val {
+    border-bottom: 0.3mm solid #444; min-height: 7.5mm; margin-top: 1mm; padding: 1.4mm 1mm 0.8mm;
+    font-weight: 700; font-size: 11pt; color: #555;
+  }
+  .val small { font-weight: 400; color: #333; font-size: 9pt; }
+  .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 11mm; margin-top: 3mm; }
+
+  .loza { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 4mm; font-size: 9pt; margin-top: 2mm; }
+  .loza span b { display: inline-block; min-width: 9mm; text-align: center; color: #555; font-size: 10pt; }
+  .loza-nota { font-size: 8pt; color: #555; }
+
+  .pagos { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+  .pagos th { text-align: left; font-weight: 400; font-size: 10.5pt; padding-bottom: 2mm; }
+  .pagos td { border-bottom: 0.3mm solid #444; height: 7mm; padding: 1.4mm 1mm 0.6mm; font-weight: 700; color: #555; font-size: 10pt; width: 50%; }
+  .pagos td + td { border-left: 4mm solid #fff; }
+  .pagos td small { display: block; font-weight: 400; color: #555; font-size: 7.5pt; }
+
+  /* Cláusulas */
+  .clausulas { column-count: 2; column-gap: 9mm; font-size: 9.2pt; line-height: 1.38; text-align: justify; color: #333; }
+  .clausulas h3 { font-size: 10pt; color: #111; margin: 3.2mm 0 1.8mm; break-after: avoid; text-align: left; }
+  .clausulas h3:first-child { margin-top: 0; }
+  .clausulas p { margin-bottom: 2mm; }
+  .clausulas ol { list-style: none; margin: 0 0 2mm; }
+  .clausulas li { display: grid; grid-template-columns: 5mm 1fr; margin-bottom: 1.2mm; }
+  .titulo-sec { font-size: 12pt; font-weight: 700; margin-bottom: 3mm; color: #111; }
+
+  .acuerdo { border-top: 0.4mm solid #111; padding-top: 6mm; margin-top: 4mm; }
+  .acuerdo p { font-size: 10.5pt; line-height: 1.5; text-align: justify; margin-bottom: 10mm; color: #333; }
+  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; }
+  .firmas .campo .val { min-height: 9mm; }
+  .firmas .firma .val { min-height: 16mm; }
+
+  /* Resumen en la hoja de firmas */
+  .resumen { margin-top: 8mm; font-size: 9pt; color: #444; border: 0.3mm solid #bbb; padding: 3mm 4mm; }
+  .resumen b { color: #111; }
+
+  .sello { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-28deg);
+    font-size: 64pt; font-weight: 700; letter-spacing: 6px; color: rgba(190, 40, 30, 0.22);
+    border: 2mm solid rgba(190, 40, 30, 0.22); padding: 2mm 8mm; pointer-events: none; }
+
+  /* Pie */
+  .pie { position: absolute; left: 19mm; right: 19mm; bottom: 11mm; font-size: 8.5pt; line-height: 1.45; }
+  .pie::before { content: ''; display: block; height: 1.6mm; margin-bottom: 2mm;
+    background: linear-gradient(90deg, #000 0%, #333 22%, #999 30%, #111 30.2%, #111 100%) left bottom / 100% 0.4mm no-repeat,
+                linear-gradient(90deg, #000, #888) left top / 30% 1.4mm no-repeat; }
+  .pie .gris { color: #777; }
+
+  @media print {
+    html, body { background: #fff; }
+    .herramientas, .aviso { display: none !important; }
+    .hojas { padding: 0; gap: 0; display: block; }
+    .hoja { box-shadow: none; page-break-after: always; break-after: page; }
+    .hoja:last-child { page-break-after: auto; break-after: auto; }
+  }
+  @media screen and (max-width: 840px) {
+    .hojas { zoom: 0.48; }
+  }
+</style>
+</head>
+<body>
+<div class="herramientas">
+  <a class="btn-volver" href="pagos.html" id="btn-volver">← Volver</a>
+  <span class="txt" id="txt-herr">Cargando contrato…</span>
+  <button class="btn-imprimir" onclick="window.print()">Imprimir</button>
+</div>
+<div class="aviso" id="aviso" hidden></div>
+<div class="hojas" id="hojas"></div>
+
+<script src="../js/app.js"></script>
+<script>
+  requireAuth();
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIAS  = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fechaLarga = s => { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); const f = new Date(y, m-1, d); return `${DIAS[f.getDay()]} ${d} de ${MESES[m-1]} de ${y}`; };
+  const fechaCorta = s => { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); return `${d} de ${MESES[m-1]} de ${y}`; };
+  const hora12 = h => { if (!h) return ''; let [hh, mm] = h.split(':').map(Number); const ap = hh >= 12 ? 'p.m.' : 'a.m.'; hh = hh % 12 || 12; return `${hh}:${String(mm).padStart(2,'0')} ${ap}`; };
+
+  const id = Number(new URLSearchParams(location.search).get('id'));
+  const c = getData('contratos').find(x => x.id === id);
+  const r = c && getData('reservaciones').find(x => x.id === c.reservacionId);
+
+  if (!c || !r) {
+    document.getElementById('txt-herr').textContent = 'No se encontró el contrato.';
+  } else {
+    const cli = getData('clientes').find(x => x.id === r.clienteId) || {};
+    const conf = configContrato();
+    const d = desgloseContrato(c, r);
+    document.getElementById('btn-volver').href = `pagos.html?reservacion=${r.id}`;
+    document.title = `Contrato ${c.folio} — ${r.cliente}`;
+    document.getElementById('txt-herr').innerHTML =
+      `<strong>Contrato ${esc(c.folio)}</strong> · ${esc(r.cliente)} · Revisa los datos y presiona <strong>Imprimir</strong> (o "Guardar como PDF").`;
+    const cancelado = c.estado === 'Cancelado' || r.estado === 'Cancelada';
+    if (cancelado) {
+      d.total = c.total; d.saldo = 0;
+      const a = document.getElementById('aviso'); a.hidden = false; a.textContent = '⚠ Este contrato está cancelado. Las hojas se imprimen con la marca CANCELADO.';
+    } else if (c.cambiosSinImprimir) {
+      const a = document.getElementById('aviso'); a.hidden = false;
+      a.textContent = 'La reservación cambió desde la última impresión. Esta es la versión actualizada.';
+    }
+
+    // ── Loza: las piezas del catálogo + las de la reservación ──
+    const ALIAS = { 'plato': 'Plato Grande', 'plato chico': 'Plato Pequeño' };
+    const lozaRes = (r.servicios || []).find(s => s.piezas);
+    const lozaCat = getData('servicios').find(s => s.tipo === 'piezas');
+    const nombres = [...new Set([...(lozaCat ? lozaCat.piezas.map(p => p.nombre) : []), ...(lozaRes ? lozaRes.piezas.map(p => p.nombre) : [])])];
+    const cant = n => { const p = lozaRes && lozaRes.piezas.find(x => x.nombre === n); return p ? p.cantidad : ''; };
+    const lozaHTML = nombres.map(n => `<span>${esc(ALIAS[n.toLowerCase()] || n)} (<b>${cant(n)}</b>)</span>`).join('');
+
+    // ── Pagos con su restante ──
+    let restante = d.total;
+    const filasPago = d.pagos.map(p => { restante -= Number(p.monto); return { p, restante: Math.max(0, restante) }; });
+    while (filasPago.length < 3) filasPago.push(null);
+    const pagosHTML = filasPago.map(f => f
+      ? `<tr><td>${formatMoney(f.p.monto)}<small>${fechaCorta(f.p.fecha)} · ${esc(f.p.metodo)}</small></td><td>${formatMoney(f.restante)}</td></tr>`
+      : `<tr><td></td><td></td></tr>`).join('');
+
+    const pie = `<div class="pie"><b>OYAMEL</b> - Salón de Eventos<br/><span class="gris">Lazaro Cardenas Sur 48, Damaso Cardenas, 61516, Zitácuaro, Mich.<br/>+52 715 - 131 - 4984</span></div>`;
+    const encabezado = `
+      <div class="encabezado">
+        <div class="titulo-doc"><div class="l1">CONTRATO DE</div><div class="l2">ARRENDAMIENTO</div></div>
+        <div><img class="logo" src="../img/logo-oyamel.png" alt="Salón de Eventos Oyamel"/><div class="folio">Folio ${esc(c.folio)} · Reservación ${esc(r.folio)}</div></div>
+      </div>
+      <div class="barra"></div>`;
+    const campo = (et, val) => `<div class="campo"><div class="et">${et}</div><div class="val">${val ?? ''}</div></div>`;
+
+    const hoja1 = `
+      <div class="hoja"><span class="num-pag">1</span>
+        ${encabezado}
+        <h2>INFORMACIÓN DEL CLIENTE —</h2>
+        <div class="fila2">${campo('Nombre', esc(r.cliente))}${campo('Teléfono', esc(cli.telefono))}</div>
+        ${campo('Domicilio', esc(cli.domicilio))}
+
+        <div class="cols">
+          <div>
+            <h2>INFORMACIÓN DEL EVENTO —</h2>
+            ${campo('Fecha', fechaLarga(r.fecha))}
+            ${campo('Hora de Inicio y de Finalización', `${hora12(r.horaInicio)} a ${hora12(r.horaFin)}`)}
+            ${campo('Cantidad de Mesas', d.mesas)}
+            ${campo('Tipo de Evento', esc(r.tipo))}
+            <h2 style="margin-top:6mm;">ESPECIFICACIONES —</h2>
+            ${campo('Color Mantelería:', r.mantel ? esc(r.mantel.nombre) : '')}
+            <div class="et">Loza <span class="loza-nota">(opcional)</span>:</div>
+            <div class="loza">${lozaHTML}</div>
+          </div>
+          <div>
+            <h2>PAGO —</h2>
+            ${campo('Costo por Mesa', `${formatMoney(d.costoPorMesa)} <small>× ${d.mesas} mesas = ${formatMoney(d.renta)}</small>`)}
+            ${campo('Costo de Loza', d.loza ? formatMoney(d.loza) : '')}
+            ${d.otros ? campo('Otros servicios', `${formatMoney(d.otros)} <small>(${esc((r.servicios || []).filter(s => !s.piezas).map(s => s.nombre).join(', '))})</small>`) : ''}
+            ${d.ajuste ? campo(d.ajuste < 0 ? 'Descuento' : 'Ajuste', `${formatMoney(d.ajuste)}${c.conceptoAjuste ? ` <small>(${esc(c.conceptoAjuste)})</small>` : ''}`) : ''}
+            ${campo('Total', formatMoney(d.total))}
+            <table class="pagos"><thead><tr><th>Pago</th><th>Restante</th></tr></thead><tbody>${pagosHTML}</tbody></table>
+          </div>
+        </div>
+        ${pie}
+      </div>`;
+
+    const hoja2 = `
+      <div class="hoja"><span class="num-pag">2</span>
+        <div class="clausulas">
+          <div class="titulo-sec">DECLARACIÓN</div>
+          <p>Este documento describe los términos y condiciones del "Contrato" de arrendamiento del salón para eventos sociales denominado “Oyamel” entre el propietario, en adelante denominado "Arrendador" y el cliente, en lo sucesivo denominado "Arrendatario". Al celebrar este Acuerdo, ambas Partes acuerdan cumplir con los siguientes términos.</p>
+          <div class="titulo-sec" style="margin-top:4mm;">CLÁUSULAS</div>
+          <h3>1. OBJETO DEL CONTRATO —</h3>
+          <p>El Arrendador otorga al Arrendatario el uso temporal del salón de eventos, el cual cumple con los requisitos legales y de salubridad. El Arrendatario asume la responsabilidad por el uso y conservación del inmueble y su mobiliario.</p>
+          <h3>2. RENTA —</h3>
+          <p>El Arrendatario se compromete a pagar al Arrendador la cantidad acordada por concepto de arrendamiento del salón de eventos. El precio pactado deberá cubrirse en su totalidad a más tardar 5 días antes del evento.</p>
+          <h3>3. VIGENCIA —</h3>
+          <p>Este contrato tendrá una vigencia desde la firma del mismo hasta un día después de la finalización del evento.</p>
+          <h3>4. JURISDICCIÓN —</h3>
+          <p>Este contrato se regirá e interpretará conforme a las leyes de Michoacán y las partes se someten a la jurisdicción de los tribunales competentes de Zitácuaro, renunciando a cualquier otra autoridad que pudiera corresponderles.</p>
+          <h3>5. OBLIGACIONES —</h3>
+          <p>Son obligaciones del Arrendatario:</p>
+          <ol>
+            <li><span>A</span><span>Utilizar el salón de eventos únicamente para los fines descritos en este contrato y en el horario convenido.</span></li>
+            <li><span>B</span><span>Devolver el salón de eventos con el mismo buen estado en que lo recibió, al concluir la vigencia del arrendamiento.</span></li>
+            <li><span>C</span><span>Cubrir las rentas en los plazos y condiciones establecidas, sin que ello implique prórroga, renovación o tácita de reconducción del presente contrato.</span></li>
+            <li><span>D</span><span>Dentro del uso, evitar toda clase de molestias, sea por sí o por conducto de sus invitados y demás dependientes a los vecinos.</span></li>
+          </ol>
+          <h3>6. ANULACIÓN Y TERMINACIÓN —</h3>
+          <p>Serán causas de rescisión del presente contrato, sin responsabilidad para el Arrendador:</p>
+          <ol>
+            <li><span>A</span><span>El hecho que el Arrendatario incumpla con el pago de la renta.</span></li>
+            <li><span>B</span><span>La violación a cualquiera de las obligaciones establecidas en este Contrato.</span></li>
+            <li><span>C</span><span>Por voluntad de las Partes, previo aviso por escrito dado con 15 (quince) días de anticipación. Lo anterior no será aplicable si la fecha del arrendamiento se encuentra a 15 (quince) días hábiles o menos de la celebración.</span></li>
+            <li><span>D</span><span>En caso fortuito o de fuerza mayor y que esto impidiera que el salón de eventos estuviera en condiciones de garantizar la seguridad de los invitados o de cumplir con las disposiciones reglamentarias, se cancelará el evento.</span></li>
+          </ol>
+          <h3>7. PERCANCES —</h3>
+          <p>El Arrendador no se hace responsable por cualquier accidente que pudiera ocurrir dentro de las instalaciones; incluidos daños a personas así como de objetos olvidados y/o extraviados; ni por daños parciales o totales de vehículos al exterior.</p>
+          <p>En caso de que ocurra un accidente fatal durante la celebración del evento, el Arrendador no será responsable en ningún caso.</p>
+          <h3>8. CONSUMO DE ALCOHOL —</h3>
+          <p>El consumo de alcohol estará permitido dentro del salón de eventos. El Arrendatario será responsable de garantizar que el consumo de bebidas alcohólicas se realice de manera responsable.</p>
+          <h3>9. AVISO DE PRIVACIDAD —</h3>
+          <p>El Arrendador informa al Arrendatario que sus datos personales serán utilizados exclusivamente para la administración y cumplimiento de este contrato. El Arrendatario podrá ejercer sus derechos de acceso, rectificación, cancelación u oposición respecto a sus datos personales en cualquier momento, conforme a la legislación vigente.</p>
+        </div>
+        ${pie}
+      </div>`;
+
+    const hoja3 = `
+      <div class="hoja"><span class="num-pag">3</span>
+        ${encabezado}
+        <div class="acuerdo" style="border-top:none;padding-top:0;margin-top:0;">
+          <div class="titulo-sec">ACUERDO DEL CONTRATO</div>
+          <p>Al celebrar este contrato, ambas partes reconocen que han leído, comprendido y aceptado los términos y condiciones aquí descritas.</p>
+          <div class="firmas">
+            <div>
+              <h2>ARRENDADOR —</h2>
+              ${campo('Nombre', esc(conf.arrendador))}
+              <div class="firma">${campo('Firma', '')}</div>
+              ${campo('Fecha', fechaCorta(c.fechaFirma))}
+            </div>
+            <div>
+              <h2>ARRENDATARIO —</h2>
+              ${campo('Nombre', esc(r.cliente))}
+              <div class="firma">${campo('Firma', '')}</div>
+              ${campo('Fecha', fechaCorta(c.fechaFirma))}
+            </div>
+          </div>
+          <div class="resumen">
+            Contrato <b>${esc(c.folio)}</b> · Evento <b>${esc(r.tipo)}</b> el <b>${fechaLarga(r.fecha)}</b>, de ${hora12(r.horaInicio)} a ${hora12(r.horaFin)} ·
+            Total <b>${formatMoney(d.total)}</b> · Pagado <b>${formatMoney(d.pagado)}</b> · Restante <b>${formatMoney(d.saldo)}</b>
+            ${c.anticipo ? ` · Anticipo requerido <b>${formatMoney(c.anticipo)}</b>` : ''}
+          </div>
+        </div>
+        ${pie}
+      </div>`;
+
+    document.getElementById('hojas').innerHTML = hoja1 + hoja2 + hoja3;
+    if (cancelado) document.querySelectorAll('.hoja').forEach(h => h.insertAdjacentHTML('beforeend', '<div class="sello">CANCELADO</div>'));
+
+    // Al imprimir, se registra la fecha y se quita el aviso de cambios
+    window.addEventListener('afterprint', () => {
+      saveData('contratos', getData('contratos').map(x => x.id === c.id ? { ...x, impresoEn: new Date().toISOString(), cambiosSinImprimir: false } : x));
+      document.getElementById('aviso').hidden = true;
+    });
+  }
+</script>
+</body>
+</html>
