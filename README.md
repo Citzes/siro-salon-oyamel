@@ -2,7 +2,7 @@
 
 Sistema web para administrar las reservaciones, los clientes, los contratos y los pagos del **Salón de Eventos Oyamel** (Zitácuaro, Michoacán).
 
-🔗 **Demo en línea:** https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/
+🔗 **Demo en línea:** https://citzes.github.io/siro-salon-oyamel/
 
 | Perfil | Usuario | Contraseña |
 |---|---|---|
@@ -78,7 +78,7 @@ Sistema web para administrar las reservaciones, los clientes, los contratos y lo
 
 1. Descarga el repositorio (**Code → Download ZIP**) o clónalo:
    ```bash
-   git clone https://github.com/TU-USUARIO/NOMBRE-DEL-REPO.git
+   git clone https://github.com/Citzes/siro-salon-oyamel.git
    ```
 2. Abre `index.html` en Google Chrome o Microsoft Edge. No requiere instalación ni servidor.
 
